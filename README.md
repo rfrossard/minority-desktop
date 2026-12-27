@@ -95,6 +95,6 @@ npm test
 
 Built with Electron, three.js, MediaPipe, PDF.js and sherpa-onnx. Code comments are in Portuguese.
 
-## Credits
+## License and credits
 
-Third-party code, models and 3D assets, with their licenses, are listed in [NOTICE.md](NOTICE.md). This is an independent project, not affiliated with or endorsed by the makers of the film.
+The project's own code is released under the [MIT License](LICENSE). Third-party code, models, map data and 3D assets keep their own licenses, listed in [NOTICE.md](NOTICE.md). This is an independent project, not affiliated with or endorsed by the makers of the film.

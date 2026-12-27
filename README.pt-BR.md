@@ -257,3 +257,7 @@ Esc fecha qualquer teste. Os limites de cada gesto estão no começo de `src/eng
 `npm test` roda os testes do motor de gestos. O nome do app é o `productName` em `package.json`.
 
 Este repositório não traz vídeos nem apresentações. Se existir uma pasta `acervo/` (MP4, PDF e `acervo.json`), que fica fora do git, o app a copia para a pasta dele na primeira abertura.
+
+## Licença
+
+O código próprio do projeto usa a [licença MIT](LICENSE). Código, modelos, mapa e objetos 3D de terceiros mantêm as licenças deles, listadas em [NOTICE.md](NOTICE.md).
