@@ -8,8 +8,8 @@ const { english, tr } = await import('../src/i18n.js')
 const CODE = /<|=>|\{[a-z]|^M\d|system-ui|px|rgba|^\[|^[#.+-]|^button|uniform|gl_Position|^vec4 |monospace|^\{\}_|^rh_|^(roda|freio)\{|https?:|hl=|^(GET|POST) |^on run argv|\bhot\b|^box |^(chips|list|show) |^Local Storage$|^[\w./*?=()-]*[/?:=(][^ ]*\{?|^(rgb|translate|inset|bytes|application|\(prefers)|^\{\}[.?]|^\{\} (slides$|when:14d$|site:)|^guia-|^ia-|^gente-|^achado-|^people\{\}|^meu-|^news/
 const NAMES = /^(Instagram|Oval|Lagos|Mumbai|Gates Building|SRC|Left|Right|Enter|Escape|Slides?|Site|Keynote|Maestro|Safari|Google .*|Microsoft Edge|Brave Browser|Anthropic|OpenAI.*|English|Two Minute Papers|AI Explained|Latent Space|Hugging Face|MIT Technology Review|The Decoder|arXiv \{\})$/
 // Pedaços de frases conferidas inteiras no outro teste, textos para o modelo e listas de palavras.
-const PARTS = /^(, |e mais|Abre, \{\}$|\{\}: não|Mais sobre$|Menos sobre$|no novo lugar$|avançou$|em pausa$|Tradução:|Prévia:|Ajustes antigos|arquivos? (merece|copiado)|para a pasta|\{\} incluída|\{\} atenção|(mais|menos) (sensível|calmo|rápido)$|Voltou$|Avançou$|Vídeo: \{\}|WhatsApp para \{\}$)/
-const FILES = /^(electron\/main\.cjs|electron\/(ai|whatsapp|render)\.cjs|src\/(digest|translate)\.js|src\/page\.js:5[1-4] |src\/settings\.js:51 )/ // as janelas do sistema, os rótulos do verso e sugestões de busca já vêm em cada idioma
+const PARTS = /^(, |\{\} MB$|Guardado neste computador|\{\}, uma vez só|e mais|Abre, \{\}$|\{\}: não|Mais sobre$|Menos sobre$|no novo lugar$|avançou$|em pausa$|Tradução:|Prévia:|Ajustes antigos|arquivos? (merece|copiado)|para a pasta|\{\} incluída|\{\} atenção|(mais|menos) (sensível|calmo|rápido)$|Voltou$|Avançou$|Vídeo: \{\}|WhatsApp para \{\}$)/
+const FILES = /^(electron\/main\.cjs|electron\/(ai|whatsapp|render)\.cjs|src\/(digest|translate)\.js|src\/page\.js:5[1-4] |src\/settings\.js:52 |src\/commands\.js:|src\/orders\.js:(9|10) )/ // os comandos de voz, as janelas do sistema, os rótulos do verso e sugestões de busca já vêm em cada idioma
 
 it('todo texto do app tem tradução para o inglês', () => {
   const missing = []

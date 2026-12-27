@@ -1,6 +1,7 @@
 // Configuração: os nomes das partes à esquerda, uma parte por vez à direita, sempre inteira na tela.
 // Em Conteúdos, os arquivos, os canais e a prévia do que foi escolhido ficam lado a lado. Lista comprida vira páginas.
 import { api } from './api.js'
+import { EXAMPLES } from './commands.js'
 import { check } from './check.js'
 import { ago, Curate } from './curate.js'
 import { PARAMS, stepped, valueOf, withParam } from './params.js'
@@ -57,7 +58,7 @@ const kindOf = (f) => (f.search && !f.key ? 'Palavras-chave' : `${channelOf(f) ?
 const ours = (f) => /^arxiv:/.test(f.key ?? '') && !f.topic
 const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`
 
-const TABS = [['files', 'Arquivos'], ['feeds', 'Canais e notícias'], ['people', 'Influenciadores'], ['accounts', 'Contas'], ['hands', 'Gestos'], ['tests', 'Testes']]
+const TABS = [['files', 'Arquivos'], ['feeds', 'Canais e notícias'], ['people', 'Influenciadores'], ['accounts', 'Contas'], ['hands', 'Gestos'], ['voice', 'Voz'], ['tests', 'Testes']]
 const NETS = [['youtube', 'YouTube', '@canal'], ['x', 'X', '@conta'], ['linkedin', 'LinkedIn', 'Endereço do perfil'], ['instagram', 'Instagram', '@conta']]
 const netsOf = (p) => NETS.filter(([n]) => p.accounts[n]).map(([, n]) => n).join(', ')
 const plainText = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -131,8 +132,9 @@ export class Settings {
     if (this.active && this.query) this.#filter()
   }
   async refresh() {
-    const [config, { whats }] = await Promise.all([api.config(), api.whats()])
-    Object.assign(this, { config, whats })
+    const [config, { whats }, ears] = await Promise.all([api.config(), api.whats(), api.voice()])
+    Object.assign(this, { config, whats, ears })
+    this.#download()
     this.stale = true
     // Quem está escrevendo não perde o que escreveu.
     if (this.active && !this.curating && document.activeElement?.tagName !== 'INPUT') this.#draw()
@@ -191,6 +193,15 @@ export class Settings {
     if (name === 'settings-close') return this.close()
     if (name === 'hold') { always = !always; try { localStorage.setItem(HOLD, always ? 'palma' : '') } catch {} return this.#draw() }
     if (name.startsWith('tab:')) { this.curating = null; this.page = name.slice(4); this.more = this.sure = null; if (this.pick?.loose) this.pick = null; if (this.lists) this.last = this.page; this.#draw(); return this.lists && this.config ? undefined : this.refresh() }
+    if (name === 'voice-call') { this.voice.setAlways(!this.voice.always); return this.#draw() }
+    if (name === 'voice-remove' && this.sure !== name) { this.sure = name; return this.#draw() }
+    if (/^voice-(get|pause|remove)$/.test(name)) {
+      this.sure = null
+      if (name === 'voice-remove') await this.voice.set(false)
+      this.ears = await api.send(name).catch((e) => { this.say(e.message); return this.ears })
+      this.#draw()
+      return this.#download()
+    }
     if (name.startsWith('list:')) { const [, list, dir] = name.split(':'); return this.#turn(list, Number(dir)) }
     if (name.startsWith('more:')) { const list = name.slice(5); this.more = this.more === list ? null : list; this.at[list] = 0; this.sure = null; return this.#draw() }
     if (name.startsWith('facet:')) { const f = name.slice(6); this.facet = f === 'test' ? f : Number(f); this.#draw(); return f === 'test' ? this.#test([this.#file]) : undefined }
@@ -513,6 +524,44 @@ export class Settings {
       el('div', { className: 'row' }, el('div', {}, el('b', { textContent: 'Olhos nos vídeos' }), el('small', { textContent: 'Também tocando nos olhos, no canto da tela' })), el('div', { className: 'pair' }, button(eyes.known ? 'Medir de novo' : 'Medir meus olhos', 'eyes-map'), button(eyes.on && eyes.armed ? 'Desligar' : 'Ligar', 'eyes', { ariaLabel: eyes.on && eyes.armed ? 'Desligar os olhos' : 'Ligar os olhos' }))),
       el('div', { className: 'row' }, el('div', {}, el('b', { textContent: 'Ligar o controle' }), el('small', { textContent: always ? 'Mostrando a palma a cada vez' : 'Fica ligado depois da primeira vez' })), button(always ? 'Manter ligado' : 'Pedir a palma sempre', 'hold')),
     ]
+  }
+  /** Enquanto o reconhecedor baixa, só a linha dele se refaz. */
+  async #download() {
+    if (this.waiting) return
+    this.waiting = true
+    while (this.active && this.ears?.getting) {
+      await new Promise((go) => setTimeout(go, 700))
+      this.ears = await api.voice()
+      const old = this.root.querySelector('#ears')
+      if (old && this.ears.getting) old.querySelector('small').textContent = this.#loaded(); else if (this.page === 'voice' && this.active) this.#draw()
+    }
+    this.waiting = false
+  }
+  #loaded() { const { got, total } = this.ears; return `Baixando: ${Math.floor((got / total) * 100)}% de ${Math.round(total / 1e6)} MB` }
+  _voice() {
+    const v = this.voice, e = this.ears, row = (name, hint, ...kids) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: name }), el('small', { textContent: hint })), ...kids)
+    if (!e) return [el('p', { textContent: 'Lendo' })]
+    const size = `${Math.round(e.total / 1e6)} MB`
+    const ears = row('Reconhecedor de voz', e.ready ? `Guardado neste computador (${size})` : e.getting ? this.#loaded() : e.error || (e.got ? `Parado em ${Math.floor((e.got / e.total) * 100)}% de ${size}` : `${size}, uma vez só. Vem do site Hugging Face`),
+      e.ready ? button(this.sure === 'voice-remove' ? 'Remover mesmo?' : 'Remover', 'voice-remove') : e.getting ? button('Pausar', 'voice-pause') : button(e.got ? 'Continuar' : 'Baixar', 'voice-get', { className: 'hot main' }))
+    ears.id = 'ears'
+    return [
+      ears,
+      row('Ouvir comandos', 'Português e inglês juntos. Nada é gravado nem sai do computador', button(v.state === 'off' ? 'Ligar' : v.on ? 'Desligar' : 'Ligando', 'voice', { disabled: !e.ready, ariaLabel: v.state === 'off' ? 'Ligar a voz' : 'Desligar a voz' })),
+      row('Dizer “computador” antes', v.always ? 'Em todos os comandos' : 'Só com vídeo tocando ou apresentando', button(v.always ? 'Só quando há som' : 'Pedir sempre', 'voice-call')),
+      el('dl', { translate: false }, ...EXAMPLES[mainLang()].flatMap(([name, ...says]) => [el('dt', { textContent: name }), el('dd', {}, ...says.map((s) => el('span', { textContent: s })))])),
+    ]
+  }
+  /** A busca que veio pela voz: abre a parte certa, escreve no campo e procura. */
+  async find(page, text) {
+    if (!this.active) await this.open()
+    else if (this.curating) this.#curate(false)
+    if (!this.config) await this.refresh()
+    this.page = this.last = page
+    this.more = this.sure = null
+    this.query = text
+    this.#draw()
+    return this.#search()
   }
   _tests() {
     const test = (name, hint, act) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: name }), el('small', { textContent: hint })), button('Abrir', act, { ariaLabel: name }))

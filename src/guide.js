@@ -1,7 +1,9 @@
 // Painel de ações: o que acabou de acontecer e o que dá para fazer agora, com o gesto de cada coisa.
 // Os comandos de voz entram no campo `voice` de cada ação quando a voz existir.
 // O primeiro campo é a animação de mão que mostra o gesto (mime.js).
+import { SAY } from './commands.js'
 import { mime } from './mime.js'
+import { mainLang } from './translate.js'
 
 export const ACTIONS = {
   arm: ['palm', 'Mostre a palma, parada', 'ligar o controle'],
@@ -134,6 +136,10 @@ export function describe(e, before, after) {
   }
 }
 
+/** Com a voz ligada, a dica do gesto traz também o que dizer. */
+let voiced = false, called = false
+export const voicing = (on, name) => { voiced = on; called = name }
+const saying = (k) => { const en = mainLang() === 'en', say = voiced && SAY[k]?.[en ? 1 : 0]; return say && called ? `${en ? 'computer' : 'computador'}, ${say}` : say }
 export class Guide {
   constructor(root) {
     this.root = root
@@ -155,13 +161,13 @@ export class Guide {
   step(t, state) {
     // Troca de sugestão só depois de um instante: nada pisca enquanto a mão decide.
     const next = suggest(state, this.used)
-    const key = next.join()
+    const key = next.join() + voiced + called
     if (key === this.key) return
     if (this.pending !== key) { this.pending = key; this.since = t }
     if (t - this.since < 350 && this.key) return
     this.key = key
     this.list.replaceChildren(...next.map((k, i) => {
-      const [sign, how, what, voice] = ACTIONS[k]
+      const [sign, how, what] = ACTIONS[k], voice = saying(k)
       const li = document.createElement('li')
       const add = (tag, value) => { const n = document.createElement(tag); n.textContent = value; li.append(n) }
       li.append(mime(sign, 40, 32, next.map((n) => ACTIONS[n][0]), i)); add('b', what); add('span', voice ? `${how}, ou diga “${voice}”` : how)

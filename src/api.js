@@ -10,6 +10,7 @@ export const api = {
   state: () => call('library-state').catch(() => null),
   rev: () => call('library-rev').then((r) => r.rev).catch(() => 0),
   whats: () => call('whats').catch(() => ({ whats: null })),
+  voice: () => call('voice').catch(() => ({ ready: false, total: 0, got: 0 })),
   config: () => call('config').catch(() => ({ feeds: [], folders: [], pins: [], people: [], box: { path: '', files: [] } })),
   news: (force) => call(`news${force ? '?force=1' : ''}`).catch(() => ({ items: [], failed: [], offline: true })),
   people: (id) => call(`people${id ? `?id=${encodeURIComponent(id)}` : ''}`).catch(() => ({ items: [], offline: true })),

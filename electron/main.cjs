@@ -1,4 +1,6 @@
-const { app, BrowserWindow, shell, powerSaveBlocker, WebContentsView, dialog, protocol, net, session, systemPreferences } = require('electron')
+const { app, BrowserWindow, shell, powerSaveBlocker, WebContentsView, dialog, protocol, net, session, systemPreferences, ipcMain, utilityProcess } = require('electron')
+const { createVoice } = require('./voice.cjs')
+let voice = null
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
@@ -213,7 +215,14 @@ if (!app.commandLine.hasSwitch('user-data-dir')) {
 }
 app.whenReady().then(async () => {
   try { app.dock?.setIcon(path.join(__dirname, 'icone.png')) } catch {}
+  voice = createVoice({
+    dir: path.join(app.getPath('userData'), 'voz'), fetch: (u, o) => net.fetch(u, o),
+    fork: () => utilityProcess.fork(path.join(__dirname, 'ears.cjs'), [], { serviceName: 'Voz' }),
+    send: (m) => { if (win && !win.isDestroyed()) win.webContents.send('voz', m) },
+    ask: async () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone'),
+  })
   api = createApi({
+    voice,
     dir: app.getPath('userData'), reader, fullscreen, render, open: (u) => shell.openExternal(u), setLang: (l) => (lang = l),
     offices: app.commandLine.hasSwitch('sem-office') ? [] : undefined,
     share: (text, phone) => share(text, (u) => shell.openExternal(u), phone),
@@ -224,9 +233,10 @@ app.whenReady().then(async () => {
     pickFiles: async () => (await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], buttonLabel: say('Incluir', 'Add'), filters: [{ name: say('Vídeos e apresentações', 'Videos and presentations'), extensions: ['mp4', 'm4v', 'mov', 'webm', 'pdf', 'pptx', 'ppsx', 'ppt', 'odp', 'key', 'html', 'htm'] }] })).filePaths,
   })
   protocol.handle('app', serve)
-  // Só a câmera, só para o próprio app. Nenhuma outra permissão, nem microfone.
+  ipcMain.on('voz', (e, audio) => { if (e.senderFrame?.url.startsWith(ORIGIN)) voice.hear(audio) })
+  // Só a câmera e, com a voz ligada, o microfone, só para o próprio app. Nenhuma outra permissão.
   const allowed = (permission, origin, types) =>
-    (permission === 'media' && origin.startsWith(ORIGIN) && !types?.includes('audio')) || permission === 'fullscreen'
+    (permission === 'media' && origin.startsWith(ORIGIN) && (voice.on || !types?.includes('audio'))) || permission === 'fullscreen'
   session.defaultSession.setPermissionRequestHandler((wc, permission, done, d) => done(allowed(permission, wc.getURL(), d.mediaTypes)))
   session.defaultSession.setPermissionCheckHandler((_wc, permission, origin, d) => allowed(permission, origin, d.mediaType === 'audio' ? ['audio'] : []))
   if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('camera') === 'not-determined')

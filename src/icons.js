@@ -18,6 +18,7 @@ export const ICONS = {
   angle: svg('<path d="M4 19h16M4 19 15.5 5"/><path d="M12.5 19a8.5 8.5 0 0 0-3-6.5"/>'),
   like: svg(THUMB), dislike: svg(`<g transform="matrix(1 0 0 -1 0 24)">${THUMB}</g>`),
   eyes: svg(LID), eyesOff: svg(`${LID}<path d="M4 20 20 4"/>`),
+  mic: svg('<path d="M9 11V6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0Z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'), micOff: svg('<path d="M9 11V6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0Z"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 20 20 4"/>'),
   reset: svg('<path d="M5 5v5h5"/><path d="M5.5 9.5A7.5 7.5 0 1 1 4.5 13"/>'),
 }
 /** Troca o ícone, o número e o rótulo de um botão, só quando mudam. */

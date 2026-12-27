@@ -29,5 +29,5 @@ if [ ! -f "runtime/pronto-$VERSAO-$ARCO" ]; then
   touch "runtime/pronto-$VERSAO-$ARCO"
 fi
 
-echo "Abrindo o Minority Desktop. O macOS vai pedir a câmera em nome de \"Electron\"."
+echo "Abrindo o Minority Desktop. O macOS vai pedir a câmera em nome de \"Electron\" e, se você ligar a voz, o microfone."
 open -n "$APP" --args "$PWD" "$@"

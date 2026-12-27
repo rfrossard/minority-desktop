@@ -1,7 +1,7 @@
 import { GestureEngine } from './engine.js'
 import { Cursor } from './cursor.js'
 import { Present, SLIDE } from './present.js'
-import { Guide, suggest, ACTIONS, handed } from './guide.js'
+import { Guide, suggest, ACTIONS, handed, voicing } from './guide.js'
 import { api } from './api.js'
 import { loadContent, NEWS, whatChanged } from './content.js'
 import { resize, visibleZone } from './lens.js'
@@ -13,6 +13,9 @@ import { Gate } from './gate.js'
 import { face } from './icons.js'
 import { Page } from './page.js'
 import { lineAt } from './subs.js'
+import { WORDS } from './commands.js'
+import { Orders } from './orders.js'
+import { Voice } from './voice.js'
 import { put, relabel, tr } from './i18n.js'
 import { LANGS, mainLang, newsIn, setMain } from './translate.js'
 import { EyesUI } from './eyes-ui.js'
@@ -119,9 +122,10 @@ addEventListener('focus', () => checkFiles())
 // O vídeo ou a página abre em uma janela própria no centro. Nada é desenhado por cima dela.
 let reading = null
 /** Uma peça achada em Conteúdos: a parede vai até ela e a abre; vídeo, notícia e perfil já abrem no leitor. */
-function showPiece({ item, entry }) {
-  const p = wall.items.find((q) => !q.off && (item ? q.id === item : q.body.entry?.id === entry?.id))
+function showPiece({ item, entry }) { showItem(wall.items.find((q) => !q.off && (item ? q.id === item : q.body.entry?.id === entry?.id))) }
+function showItem(p) {
   if (!p) return say('Essa peça saiu da parede. Atualize as novidades')
+  stopReading()
   wall.restore({ mode: p.page < 0 ? 'rows' : 'wall', page: Math.max(0, p.page), row: wall.rows.findIndex((r) => (p.feed ? r.feed === p.feed : r.kind === p.kind)), open: p })
   if (p.body.entry) read(p)
 }
@@ -399,7 +403,7 @@ function buttonAt(x, y) {
   const view = settings.active && $('#settings main')?.getBoundingClientRect()
   const scope = present.active ? $('#present') : ritual.active ? $('#ritual') : settings.active ? $('#settings') : trial.active ? $('#trial') : null
   const tongues = present.active || trial.active ? [] : document.querySelectorAll('#tongue button')
-  for (const el of [...lids, ...tongues, ...(scope ? scope.querySelectorAll('button.hot') : document.querySelectorAll('#dock button.hot, #signin:not([hidden]) button.hot, #steps:not([hidden]) button.hot, #player:not([hidden]) button.hot:not(:disabled), #leaf:not([hidden]) button.hot, #page.back:not([hidden]) button.hot'))]) {
+  for (const el of [...lids, ...tongues, ...(scope ? scope.querySelectorAll('button.hot') : document.querySelectorAll('#voice button.hot, #dock button.hot, #signin:not([hidden]) button.hot, #steps:not([hidden]) button.hot, #player:not([hidden]) button.hot:not(:disabled), #leaf:not([hidden]) button.hot, #page.back:not([hidden]) button.hot'))]) {
     const r = el.getBoundingClientRect()
     if (!r.width) continue // escondido: não pode receber a pinça no canto da tela
     // Na lista que rola, o que está fora da vista não recebe a pinça.
@@ -440,6 +444,7 @@ function act(name, el) {
   if (name === 'share') { say('Abrindo o WhatsApp Web'); return page.share().then((t) => say(t, 'share')).catch((e) => say(e.message)) }
   if (name.startsWith('vote:')) return vote(Number(name.slice(5)))
   if (name.startsWith('digest:')) return page.rate(name.slice(7)).then((t) => t && say(t)).catch((e) => say(e.message))
+  if (name === 'voice') return toggleVoice()
   if (name === 'eyes') return toggleEyes()
   if (name === 'eyes-map') return openEyes().then((ok) => ok && eyes.map(performance.now()))
   if (name.startsWith('knob:')) return say(player.tap(name.slice(5)), 'knob')
@@ -488,6 +493,7 @@ function placeSteps(clock) {
 }
 addEventListener('keydown', (e) => {
   const plain = e.target.tagName !== 'INPUT' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat, letter = e.key.toLowerCase()
+  if (plain && letter === 'z') return toggleVoice()
   if (plain && !ritual.active && letter === 'o' && gazed()) return toggleEyes()
   if (plain && !frozen && letter === 'f' && gazed()) return fullVideo()
   if (present.showing) {
@@ -645,7 +651,7 @@ function togglePause() {
   tracker.stop()
 }
 
-for (const id of ['#present', '#dock', '#steps', '#player', '#leaf', '#signin', '#page', '#ritual', '#settings', '#eyes', '#tongue']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b) })
+for (const id of ['#voice', '#present', '#dock', '#steps', '#player', '#leaf', '#signin', '#page', '#ritual', '#settings', '#eyes', '#tongue']) $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) act(b.dataset.act, b) })
 
 // Com o mouse, arrastar um controle ajusta como a pinça.
 let dragged = false
@@ -704,6 +710,43 @@ function control() {
   else o.keepMs = wall.open || reading || frozen ? Infinity : 120000
 }
 
+// Voz e mão juntas: “abre isto” vale para o que a mão aponta agora ou apontava quando a fala começou.
+let aimNow = null, aimThen = null
+function voiceState() { if (settings.active && settings.page === 'voice') settings.redraw() }
+const aimed = () => { const o = aimNow ?? (aimThen && performance.now() - aimThen.t < 6000 ? aimThen.o : null); return o && (o.id !== 'button' || o.el.isConnected) ? o : null }
+const orders = new Orders({
+  settings, present, wall, player, page, ritual, trial, sounding, watching, gazed, freeze, step, speak, mute, setSound, act,
+  frozen: () => frozen, reading: () => reading, stream: () => stream, event: onEvent, aimed, full: fullVideo, tidy: rearrange, turn: turnPage, eyes: toggleEyes, start: startPresent, show: showItem,
+  quiet: () => toggleVoice(false),
+  strict: () => { const s = sounding(); return voice.always || present.showing || (!!s && !s.paused && s.volume > 0.005) },
+  goPage: (n) => { stopReading(); wall.restore({ mode: 'wall', page: n, row: 0 }) },
+  settingsAt: (tab) => { if (!settings.active) act('settings'); settings.act(`tab:${tab}`) },
+  find: async (tab, text) => { if (!settings.active) { stopReading(); wall.close() } await settings.find(tab, text) },
+  /** O alvo da mão: um botão é apertado; uma peça abre. Sem alvo, abre a peça do meio. */
+  pick: () => {
+    const o = aimed()
+    if (o?.id === 'button') { const name = o.el.getAttribute('aria-label') || o.el.textContent.trim(); onEvent({ type: 'tap', target: o }); return name }
+    if (settings.active || present.active) return ''
+    if (o && o !== wall.open) { onEvent({ type: 'tap', target: o }); return `${o.name}: aberto` }
+    if (wall.open) { if (wall.open.kind === 'news' && !reading) read(wall.open); return wall.open.name }
+    onEvent({ type: 'open', x: 0.5, y: 0.5 })
+    return wall.open ? `${wall.open.name}: aberto` : ''
+  },
+})
+const voice = new Voice($('#voice'), {
+  words: () => [...WORDS, ...wall.items.filter((p) => !p.feed).flatMap((p) => [p.name, tr(p.name)]).filter((n, i, all) => n.length < 40 && all.indexOf(n) === i)],
+  onSpeech: () => (aimThen = { o: aimNow, t: performance.now() }),
+  onNeed: () => { if (ritual.active || present.active) return; if (!settings.active) act('settings'); settings.act('tab:voice') },
+  onState: voiceState,
+  onText: (text) => {
+    const r = orders.hear(text)
+    if (r.silent || (present.showing && !r.ok && !r.hint)) return
+    if (r.text) voice.note(r.text, r.ok, !!r.own)
+  },
+})
+settings.voice = voice
+async function toggleVoice(on) { const text = await voice.set(on); if (text) { voice.note(text); if (settings.active) settings.say(text) } }
+
 let last = performance.now()
 let slow = 0
 let demoAt = 0
@@ -735,6 +778,9 @@ function frame(now) {
   // Com a mira presa vale o alvo dela, mesmo que os dedos saiam do lugar ao fechar.
   for (const q of cursors) q.over = frozen ? null : q.held ? q.held.target : hit(q.lock?.x ?? q.x, q.lock?.y ?? q.y)
   const over = cursors.map((q) => q.over).filter(Boolean)
+  aimNow = over.find((o) => o.id === 'button' || o.s) ?? null
+  voice.tick(now)
+  voicing(voice.on, voice.on && orders.d.strict())
   for (const b of document.querySelectorAll('button.hot')) b.classList.toggle('hover', over.some((o) => o.el === b))
   // Durante um teste a parede está invisível: não gasta tempo com ela.
   if (present.active || trial.active || settings.active) wall.rest(present.showing ? present.p : null)
@@ -818,6 +864,7 @@ sessionStorage.removeItem('maestro.vai')
 if (resumed !== null) { if (towards !== null) wall.restore({ mode: 'wall', page: Number(towards), row: 0 }); wall.reveal = 0; engine.arm(performance.now()); guide.event({ type: 'note', text: resumed }, {}, {}, performance.now()) } else if (!flags.has('semritual')) startRitual(true)
 speak(mainLang())
 requestAnimationFrame(frame)
-if (demo) Object.assign(window, { eyes, tracker, toggleEyes, page, steps, player, watching, onEvent, buttonAt, present, guideMod: { suggest, ACTIONS }, mimes, goBack, freeze, past, settings, read, loadNews, synthHand, screenHand, xray, wall, ritual, engine, guide })
+if (demo) Object.assign(window, { voice, orders, eyes, tracker, toggleEyes, page, steps, player, watching, onEvent, buttonAt, present, guideMod: { suggest, ACTIONS }, mimes, goBack, freeze, past, settings, read, loadNews, synthHand, screenHand, xray, wall, ritual, engine, guide })
 else startCamera()
+voice.resume().then((t) => t && voice.note(t))
 if (demo) openEyes(true)

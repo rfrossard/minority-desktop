@@ -75,7 +75,7 @@ function recipient(name, phone) {
   return { name: name.trim().slice(0, 40) || `+${n}`, phone: n }
 }
 
-function createApi({ dir, box, pack, trash, show = () => {}, share = async () => 'nova', fetch, pickFolder, pickFiles = async () => [], fullscreen = () => {}, open = () => {}, setLang, reader, render, offices }) {
+function createApi({ voice, dir, box, pack, trash, show = () => {}, share = async () => 'nova', fetch, pickFolder, pickFiles = async () => [], fullscreen = () => {}, open = () => {}, setLang, reader, render, offices }) {
   const CONFIG = path.join(dir, 'fontes.json'), CACHE = path.join(dir, 'ia.json')
   const load = (file, base) => { try { return { ...base, ...JSON.parse(fs.readFileSync(file, 'utf8')) } } catch { return base } }
   const config = load(CONFIG, { feeds: DEFAULTS, folders: [], pins: [], installed: [], names: {}, items: {}, people: [] })
@@ -367,6 +367,13 @@ function createApi({ dir, box, pack, trash, show = () => {}, share = async () =>
     'POST people-open': (_q, { id, net }) => { const u = people.link(id, net); if (u) open(u); return {} },
     'POST profile-browser': (_q, { id }) => { const i = people.known(id); if (i?.profile) open(i.url); return {} },
     'POST profiles-out': async () => { await reader.leave(); return {} },
+    // ---- voz: o áudio vai por outro caminho; aqui só se liga, desliga e baixa o reconhecedor
+    'GET voice': () => voice.state(),
+    'POST voice-get': () => voice.get(),
+    'POST voice-pause': () => voice.pause(),
+    'POST voice-remove': () => voice.remove(),
+    'POST voice-start': (_q, { words = [] }) => voice.start(words),
+    'POST voice-stop': () => voice.stop(),
     'POST add': async (_q, { text, where }) => view(await add(text, where)),
     'POST find': async (_q, { text = '', where = 'tudo' }) => {
       const input = String(text).trim()

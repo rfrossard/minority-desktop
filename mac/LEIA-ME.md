@@ -87,6 +87,20 @@ Os comandos ficam escritos no canto direito, ao lado do quadro dos olhos, e o qu
 
 Uma piscada comum, ou descansar os olhos, não faz nada: a tela cheia pede duas piscadas seguidas dos dois olhos, depois de um instante sem piscar. O rosto só é lido no modo apresentação ou com um vídeo ou apresentação abertos e os comandos ligados, e nada dele é gravado nem sai do computador. A tecla **F** também alterna a tela cheia.
 
+## Comandar com a voz
+
+A voz começa desligada. Em Ajustes, Voz, o botão Baixar traz o reconhecedor (672 MB, uma vez só, do site Hugging Face); depois, ligue ali, no microfone abaixo do estado ou com a tecla Z. Tudo é reconhecido no próprio computador: o som não é gravado nem enviado. Ligada, a voz usa cerca de 700 MB de memória.
+
+- Português e inglês valem juntos, em qualquer idioma do app. O que foi ouvido aparece ao lado do microfone.
+- Aponte para uma peça ou um botão e diga “abre isto”.
+- Pelo nome: “abrir o cérebro”, “mostrar novidades”, “abrir ajustes”.
+- Vídeos: “pausar o vídeo”, “avançar 30 segundos”, “volume 40”, “mais devagar”, “tela cheia”.
+- Slides: “apresentar”, “próximo slide”, “slide 7”, “sair da apresentação”.
+- Notícias: “ver o resumo”, “próxima notícia”, “gostei”, “compartilhar no WhatsApp”. A mensagem só é enviada por você.
+- Buscas: “buscar agentes de IA”, “buscar influenciador” e o nome. Com um campo aberto, o que você disser é escrito nele.
+- Apresentando, ou com um vídeo com som tocando, comece por “computador” (ou “computer”): assim o vídeo e a sua fala não viram comandos. Em Ajustes, Voz, dá para pedir a palavra sempre.
+- Comandos de duas palavras são entendidos melhor do que palavras soltas: “fechar isto” em vez de “fechar”.
+
 ## Prévia, ajustes e teste de cada arquivo
 
 Em Conteúdos, **Arquivos**, toque em um arquivo: ao lado aparece a prévia dele, **Na parede**, **Aberto** ou em **Tela cheia**, e embaixo o que dá para ajustar. Cada mudança aparece na hora na prévia e fica guardada no app; o arquivo não muda.

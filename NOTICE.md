@@ -16,6 +16,9 @@
 - **pptx-renderer** (@aiden0z/pptx-renderer), licença Apache 2.0: desenha os slides do PowerPoint. https://www.npmjs.com/package/@aiden0z/pptx-renderer
 - **Bergamot Translator** (@browsermt/bergamot-translator), licença MPL 2.0, sem alterações: tradutor que roda no computador. https://github.com/browsermt/bergamot-translator
 - **Modelos do Firefox Translations** (inglês com português, espanhol e francês), Mozilla e projeto Bergamot, licença MPL 2.0, sem alterações. https://github.com/mozilla/firefox-translations-models
+- **sherpa-onnx** (sherpa-onnx-node 2.0.4, k2-fsa), licença Apache 2.0, sem alterações: reconhece a fala no computador. Inclui o ONNX Runtime, da Microsoft, licença MIT. https://github.com/k2-fsa/sherpa-onnx
+- **Silero VAD**, licença MIT, sem alterações: percebe quando alguém fala. Copyright (c) 2020-present Silero Team. https://github.com/snakers4/silero-vad
+- **Parakeet TDT 0.6B v3**, NVIDIA, licença CC BY 4.0, convertido para ONNX int8 pelo projeto sherpa-onnx. Não vem no pacote: o app baixa quando a pessoa pede. https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
 
 ## Licença MIT (gesture-based-hci)
 

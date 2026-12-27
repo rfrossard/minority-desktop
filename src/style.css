@@ -383,3 +383,13 @@ button:not(.hud):disabled { --c: rgba(159,216,238,.3); }
 
 /* Busca: o que continua na internet e as contas de quem foi achado. */
 #settings .col .file.web span { color: var(--hot); } #settings #peek .nets { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; } #settings #peek .nets li { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 8px; } #settings #peek .nets b { font-weight: 500; color: var(--soft); } #settings #peek .nets span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Voz: um microfone embaixo do estado; ao lado, o que foi ouvido. O traço embaixo sobe com a voz. */
+#voice { position: fixed; left: 24px; top: 50px; z-index: 47; display: flex; align-items: center; gap: 8px; max-width: min(460px, 40vw); pointer-events: none; opacity: .85; transition: opacity .3s; }
+:is(.testing, .presenting) #voice { top: auto; bottom: 22px; }
+#voice button { position: relative; flex: none; width: 34px; height: 30px; padding: 0; display: grid; place-items: center; pointer-events: auto; } #voice svg { width: 17px; height: 17px; }
+#voice.off button { color: var(--dim); } #voice.opening button { animation: wait 1s ease-in-out infinite alternate; } @keyframes wait { to { opacity: .35; } }
+#voice.on button { color: var(--ice); } #voice.on button::before { content: ''; position: absolute; left: 5px; right: 5px; bottom: 3px; height: 2px; background: linear-gradient(90deg, var(--ice) calc(var(--v, 0) * 100%), rgba(159,216,238,.2) 0); }
+#voice span { padding: 4px 9px; font-size: 12px; line-height: 16px; color: #d9eef7; background: rgba(4,18,26,.8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #voice span:empty { display: none; } #voice span.dim { color: #a9c4d0; }
+body:has(#trial:not([hidden])) #voice, .ritual #voice, .presenting #voice.off { opacity: 0; } :is(.ritual, .presenting) #voice.off button, .ritual #voice button, body:has(#trial:not([hidden])) #voice button { pointer-events: none; } .presenting #voice { opacity: .5; }
+#settings dl { margin: 14px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 9px 18px; align-items: baseline; } #settings dt { font-size: 13px; color: var(--hot); } #settings dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; line-height: 18px; color: #d3e6ee; }

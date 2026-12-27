@@ -1,6 +1,6 @@
 # Minority Desktop
 
-A wall of videos, slide decks, news and 3D objects that you control with your bare hands, through an ordinary webcam. Inspired by the interface in *Minority Report*.
+A wall of videos, slide decks, news and 3D objects that you control with your bare hands and your voice, through an ordinary webcam and microphone. Inspired by the interface in *Minority Report*.
 
 [Português](README.pt-BR.md)
 
@@ -10,6 +10,7 @@ A wall of videos, slide decks, news and 3D objects that you control with your ba
 
 - **Hand control.** Pinch to open, drag to turn the page, use two hands to zoom and rotate, turn a closed fist to close. Every session starts with a short calibration of your hands.
 - **Eye control.** With a video or a presentation open, wink to pause, or hold one eye closed to move forward or back.
+- **Voice commands (optional).** Say "open this", "next slide" or "skip 30 seconds", in English or Portuguese. Speech is recognized on your computer.
 - **Your files.** Drop MP4, MOV, WebM, PDF, PowerPoint or HTML files into `~/Minority Desktop` and they appear on the wall.
 - **Presentation mode.** Full screen, with slides turned by thumb, index finger, pinch or keyboard.
 - **News.** Follow YouTube channels, sites, topics and people. Vote with your thumb and the app learns what to show first.
@@ -60,9 +61,23 @@ bash scripts/baixar-traducao.sh
 
 The app draws each gesture on screen and suggests what you can do next. The [Portuguese README](README.pt-BR.md) has the complete list, including eyes, video and news controls.
 
+## Voice commands
+
+Voice is off by default. In **Settings**, **Voice**, download the speech model once (672 MB, from Hugging Face) and turn it on there or with the **Z** key.
+
+| Topic | Examples |
+| --- | --- |
+| Open and close | "open this" while pointing, "open the brain", "show the news", "go back" |
+| Video | "pause the video", "skip 30 seconds", "louder", "full screen" |
+| Slides | "present this", "next slide", "slide 7" |
+| News | "show the summary", "next story", "share on WhatsApp" (you always press send) |
+| Search | "search for AI agents" |
+
+While you present, or while a video plays with sound, start with "computer".
+
 ## Privacy
 
-Camera images are processed on your computer. They are not recorded or sent anywhere, and the app never asks for the microphone. It uses the internet for the sources and searches you choose and for the pages you open.
+Camera images are processed on your computer. They are not recorded or sent anywhere. The microphone is used only while voice is on, and audio is also processed on your computer and never recorded. It uses the internet for the sources and searches you choose and for the pages you open.
 
 ## Development
 
@@ -77,7 +92,7 @@ npm test
 | `test/` | Automated tests |
 | `scripts/` | Asset preparation and Mac packaging |
 
-Built with Electron, three.js, MediaPipe and PDF.js. Code comments are in Portuguese.
+Built with Electron, three.js, MediaPipe, PDF.js and sherpa-onnx. Code comments are in Portuguese.
 
 ## Credits
 
