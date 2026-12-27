@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws://127.0.0.1:5173; worker-src 'self'" />
+    <title>%APP_NAME%</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="backdrop" aria-hidden="true"></canvas>
+    <canvas id="wall" aria-hidden="true"></canvas>
+    <div id="trial" hidden></div>
+    <section id="settings" hidden></section>
+    <header id="status" role="status"><i></i><span id="state">Iniciando</span></header>
+    <div id="meter"></div>
+    <nav id="steps" hidden><button class="hot hud" data-act="step:-1"></button><button class="hot hud" data-act="step:1"></button><button class="hot hud" data-act="toggle"></button><button class="hot hud go" data-act="present"></button></nav>
+    <section id="page" hidden></section>
+    <nav id="leaf" hidden><button class="hot" data-act="turn">Ver o verso</button><button class="hot vote" data-act="vote:1"></button><button class="hot vote" data-act="vote:-1"></button><button class="hot" data-act="leave">Fechar</button></nav>
+    <section id="signin" hidden><h2>O YouTube pediu login para mostrar este vídeo</h2><p>Você pode entrar na sua conta em uma janela do Google, ou ver o vídeo no seu navegador, onde talvez já esteja conectado.</p><div><button class="hot go" data-act="yt-login">Entrar no YouTube</button><button class="hot" data-act="yt-browser">Abrir no navegador</button><button class="hot" data-act="leave">Fechar</button></div></section>
+    <nav id="player" hidden></nav>
+    <div id="sound" aria-hidden="true"><b></b><span><i></i></span></div>
+    <div id="eyes" role="status" hidden><ol hidden></ol><span></span><button type="button" class="hot" data-act="eyes"><svg viewBox="0 0 110 62" aria-hidden="true"><g><g><path/><circle r="2.2"/></g><g><path/><circle r="2.2"/></g><path class="slash" d="M-15 8 15 -8"/></g></svg></button></div>
+    <p id="subs" aria-live="off" translate="no"></p>
+    <aside id="route" hidden></aside>
+    <aside id="guide" aria-live="polite"><h2></h2><ul></ul></aside>
+    <div id="intro" role="img" aria-label="Minority Desktop" hidden></div>
+    <div id="brand"></div>
+    <section id="ritual" hidden><div class="say"><h1></h1><p></p></div><div class="size"><span>Tamanho das mãos</span><button class="hot" data-act="size:-1" aria-label="Diminuir">−</button><b class="size-now">100%</b><button class="hot" data-act="size:1" aria-label="Aumentar">+</button></div><div class="stuck" hidden><button class="hot go" data-act="camera-again">Tentar de novo</button><button class="hot" data-act="mouse">Continuar com o mouse</button></div></section>
+    <nav id="tongue" aria-label="Idioma do aplicativo"><button class="hot" data-act="main:en" lang="en" translate="no"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#f4f6f8" d="M0 0h30v20H0z"/><path stroke="#c8374a" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#33477f" d="M0 0h13v10.77H0z"/><path stroke="#f4f6f8" stroke-width="1.1" stroke-linecap="round" stroke-dasharray="0 2.6" d="M1.6 2h10.6M2.9 4.2h9M1.6 6.4h10.6M2.9 8.6h9"/></svg>English</button><button class="hot" data-act="main:pt" lang="pt" translate="no"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#1f9a51" d="M0 0h30v20H0z"/><path fill="#ffd83a" d="M15 2.2 27.4 10 15 17.8 2.6 10z"/><circle cx="15" cy="10" r="4.3" fill="#2a3d86"/><path fill="none" stroke="#f4f6f8" stroke-width=".9" d="M10.9 8.9q4.4-.6 8.1 2.5"/></svg>Português</button></nav>
+    <nav id="dock">
+      <button class="hot" data-act="rows">Fileiras</button>
+      <button class="hot go" data-act="present">Apresentar</button>
+      <button class="hot" data-act="content">Conteúdos</button>
+      <button class="hot" data-act="settings">Ajustes</button>
+      <button class="hot" data-act="ritual">Calibrar mãos</button>
+      <button class="hot" data-act="camera">Pausar câmera</button>
+    </nav>
+    <section id="present" hidden></section>
+    <div id="drop" aria-hidden="true">Solte para incluir na parede</div>
+    <div id="frost" aria-hidden="true"></div>
+    <canvas id="xray" aria-hidden="true"></canvas>
+    <canvas id="hands" aria-hidden="true"></canvas>
+    <video id="cam" muted playsinline hidden></video>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "minority-desktop",
+  "productName": "Minority Desktop",
+  "version": "0.34.0",
+  "description": "Hand-gesture desktop wall for macOS, seen through the webcam. Inspired by Minority Report.",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "dev": "npm run assets && vite",
+    "build": "npm run assets && vite build",
+    "start": "npm run build && electron .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@aiden0z/pptx-renderer": "^1.4.0",
+    "@browsermt/bergamot-translator": "^0.4.9",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "jszip": "^3.10.2",
+    "pdfjs-dist": "^6.5.438",
+    "three": "^0.188.0"
+  }
+}
