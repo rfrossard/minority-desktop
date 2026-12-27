@@ -1,7 +1,7 @@
 {
   "name": "minority-desktop",
   "productName": "Minority Desktop",
-  "version": "0.35.0",
+  "version": "0.36.0",
   "description": "Hand-gesture and voice desktop wall for macOS, seen through the webcam. Inspired by Minority Report.",
   "private": true,
   "type": "module",

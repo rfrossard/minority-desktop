@@ -5,7 +5,7 @@ const make = () => {
   const config = {}
   let saved = 0, looked = 0
   const videos = [5, 9, 7, 8].map((d) => ({ kind: 'video', id: `v${d}`, title: `T${d}`, date: d, url: 'https://www.youtube.com/watch?v=a' }))
-  const p = createPeople({ config, store: () => saved++, pull: async () => videos, find: async () => { looked++; return { url: FEED, name: 'Canal da Ana' } } })
+  const p = createPeople({ config, store: () => saved++, pull: async (f) => (f.url === FEED ? videos : []), find: async () => { looked++; return { url: FEED, name: 'Canal da Ana' } } })
   return { p, config, saved: () => saved, looked: () => looked }
 }
 test('a mesma conta escrita de vários jeitos vira uma só', () => {
@@ -19,7 +19,9 @@ test('a mesma conta escrita de vários jeitos vira uma só', () => {
 })
 test('endereço de outra coisa não vira conta', () => {
   for (const [n, t] of [['x', 'https://x.com/home'], ['instagram', 'https://www.instagram.com/p/abc/'], ['x', 'https://instagram.com/nasa'], ['linkedin', 'https://www.linkedin.com/feed/'], ['youtube', 'https://www.youtube.com/watch?v=1'], ['x', 'https://x.com.golpe.com/ana'], ['x', 'nome longo demais para o X']]) expect(() => account(n, t), t).toThrow('Não reconheci')
-  expect(() => who('https://exemplo.com/ana')).toThrow('Esse endereço não é')
+  expect(who('https://exemplo.com/ana')).toEqual({ net: 'site', handle: 'https://exemplo.com/ana' })
+  expect(who('ana.blog')).toEqual({ net: 'site', handle: 'https://ana.blog/' })
+  expect(account('instagram', 'ana.silva')).toBe('ana.silva')
 })
 test('inclui por nome, por @canal e por endereço, e completa as contas depois', async () => {
   const { p, config, looked } = make()
@@ -65,7 +67,7 @@ const WIKI = {
 const seek = (over = {}) => {
   const asked = [], config = {}
   const get = async (u) => { asked.push(new URL(u).searchParams.get('action')); if (over.down) throw new Error('429'); return JSON.stringify(u.includes('wbsearch') ? { search: WIKI.search } : { entities: WIKI.entities }) }
-  const p = createPeople({ config, store() {}, pull: async () => [{ kind: 'video', id: 'v1', title: 'T', date: 1 }], find: async () => ({ url: FEED, name: 'Canal' }), get, named: over.named, pause: 1 })
+  const p = createPeople({ config, store() {}, pull: async (f) => (/news\.google/.test(f.url) ? [] : [{ kind: 'video', id: 'v1', title: 'T', date: 1 }]), find: async () => ({ url: FEED, name: 'Canal' }), get, named: over.named, pause: 1 })
   return { p, config, asked }
 }
 test('um nome traz as contas do Wikidata, sem as encerradas, e só entra na lista com Incluir', async () => {
@@ -103,4 +105,27 @@ test('quem entrou pela v33 com o canal errado é corrigido uma vez', async () =>
   await p.items(); await p.items(); await p.view()
   expect(config.people[0].feed).toBe(FEED)
   expect(looked()).toBe(1)
+})
+
+// ---- o que chega de cada um
+test('blog e notícias entram junto dos vídeos, sem repetir, e as notícias podem ser desligadas', async () => {
+  const text = (id, title, date, source) => ({ kind: 'texto', id, title, date, source, url: `https://${id}.com` })
+  const asked = []
+  const pull = async (f) => {
+    asked.push(f.url)
+    if (f.url === 'https://ana.blog/rss') return [text('b1', 'Meu texto', 3, 'Blog')]
+    if (/hl=pt/.test(f.url)) return [text('n1', 'Outra coisa', 9, 'Folha'), text('n2', 'Ana Silva fala de IA', 5, 'Globo')]
+    return [text('n3', 'Ana Silva fala de IA', 4, 'Wire')]
+  }
+  const p = createPeople({ config: {}, store() {}, pull, find: async () => ({ url: 'https://ana.blog/rss', name: 'Blog da Ana' }), lang: () => 'pt' })
+  const ana = await p.add('Ana Silva')
+  await p.save(ana.id, 'Ana Silva', { site: 'ana.blog', instagram: 'ana' })
+  const all = await p.items()
+  expect(all.map((i) => i.id)).toEqual(['b1', 'n2', 'perfil:instagram:ana', 'n1'])
+  expect(all[1]).toMatchObject({ source: 'Ana Silva · Globo', from: `pessoa:${ana.id}` })
+  expect(all[2]).toMatchObject({ embed: 'https://www.instagram.com/ana/embed/', url: 'https://www.instagram.com/ana/' })
+  expect(asked.filter((u) => /news\.google/.test(u)).length).toBe(2) // guardadas, não pedidas de novo
+  expect(asked.find((u) => /hl=pt/.test(u))).toContain('%22Ana%20Silva%22')
+  p.press(ana.id)
+  expect((await p.items()).map((i) => i.id)).toEqual(['b1', 'perfil:instagram:ana'])
 })

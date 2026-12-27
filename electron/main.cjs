@@ -111,14 +111,20 @@ const reader = {
     v.setBackgroundColor('#071017')
     // O login do Google não cabe na janela do vídeo: vira um pedido, que a tela mostra com os próprios botões.
     const asks = (url) => video && /^https:\/\/accounts\.(google|youtube)\.com\//.test(url) && (this.wall = true)
-    v.webContents.setWindowOpenHandler(({ url }) => { asks(url); return { action: 'deny' } })
+    v.webContents.setWindowOpenHandler(({ url }) => {
+      asks(url)
+      // No quadro do Instagram, uma publicação tocada abre ali mesmo.
+      if (item.profile && SOCIAL.test(url)) setImmediate(() => v.webContents.isDestroyed() || v.webContents.loadURL(url).catch(() => {}))
+      return { action: 'deny' } })
     v.webContents.on('will-navigate', (e) => { if (!/^https:/.test(e.url) || asks(e.url) || (item.profile && !SOCIAL.test(e.url))) e.preventDefault() })
+    // Se a rede recusar o quadro, vale a página do perfil.
+    if (item.embed) v.webContents.once('did-navigate', (_e, _url, code) => { if (code >= 400) v.webContents.loadURL(item.url).catch(() => {}) })
     win.contentView.addChildView(v)
     const [w, h] = win.getContentSize(), n = (x, max) => Math.round(Math.min(1, Math.max(0, Number(x) || 0)) * max)
     v.setBounds({ x: n(rect?.x, w), y: n(rect?.y, h), width: n(rect?.w, w), height: n(rect?.h, h) })
     v.setBorderRadius?.(6)
     this.video = video ? item.id : null
-    if (video) this.play(); else v.webContents.loadURL(item.url).catch(() => {})
+    if (video) this.play(); else v.webContents.loadURL(item.embed || item.url).catch(() => {})
     win.webContents.focus()
   },
   play() {

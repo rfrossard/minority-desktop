@@ -59,8 +59,12 @@ As três partes de Conteúdos têm o mesmo campo no alto da lista.
 
 Em **Conteúdos**, a parte **Influenciadores** junta as contas de cada pessoa: YouTube, X, LinkedIn e Instagram, uma ou todas. Busque um nome, um @canal do YouTube ou cole o endereço de um perfil, confira a prévia, toque em **Incluir** e complete as outras contas ao lado.
 
-- **YouTube**: os três vídeos mais novos de cada pessoa chegam sozinhos na parte **Influenciadores** da parede, qualquer que seja o período das notícias. Cabem 12 peças, uma pessoa por vez.
-- **X, LinkedIn e Instagram**: cada conta vira um cartão que abre o perfil na página oficial, dentro do app. Essas redes não deixam um app ler publicações de outras pessoas sem chave paga ou contrato. O app não lê, resume nem guarda o que aparece nelas.
+- **YouTube**: os três vídeos mais novos de cada pessoa chegam sozinhos, qualquer que seja o período das notícias. Quando a lista pública do YouTube sai do ar, o app lê a página do canal; nela a data é aproximada.
+- **Notícias**: o que saiu nos últimos 14 dias com o nome da pessoa, pelo Google Notícias. Em **Desligar notícias** elas param de vir, por exemplo quando outra pessoa tem o mesmo nome.
+- **Blog**: o endereço de um site, blog ou newsletter traz os textos mais novos dali.
+- **Instagram**: o cartão abre as últimas publicações no quadro oficial, sem login. O dono do perfil pode desligar esse quadro; no verso, **Perfil completo** abre a página inteira.
+- **X e LinkedIn**: o cartão abre o perfil na página oficial, e as publicações só aparecem depois do seu login. O app não lê, resume nem guarda o que aparece nas redes.
+- Cabem 12 peças na parede, uma pessoa por vez.
 - Se a rede pedir login, digite na própria página ou vire a página e toque em **Abrir no navegador**. Para sair, **Contas**, **Sair de todas**.
 
 ### Canal ou palavras-chave

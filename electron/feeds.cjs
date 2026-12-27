@@ -108,17 +108,54 @@ function prefer(items, { count, each, now, taste }) {
 /** Acha a fonte por trás de um endereço comum: canal do YouTube, página de site ou o próprio RSS. */
 /** O canal de uma página do YouTube. A página também cita outros canais: vale o que ela diz ser o dela. */
 const channelIn = (text) => (/"externalId":"(UC[\w-]{22})"/.exec(text) ?? /<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/.exec(text) ?? /"channelId":"(UC[\w-]{22})"/.exec(text))?.[1]
+// A lista pública do YouTube (RSS) passa horas fora do ar. Nessas horas, vale a página do canal, que traz os mesmos vídeos.
+const AGO = { second: 1e3, minute: 6e4, hour: 36e5, day: 864e5, week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5 }
+const channelOf = (feed) => /^https:\/\/www\.youtube\.com\/feeds\/videos\.xml\?channel_id=(UC[\w-]{22})$/.exec(feed)?.[1]
+/** Os vídeos da página de um canal, em inglês: { name, items }. A data é aproximada: a página só diz há quanto tempo saiu. */
+function channelPage(html, src, now = Date.now()) {
+  const raw = /var ytInitialData = (\{.*?\});<\/script>/s.exec(html)?.[1]
+  if (!raw) return { name: '', items: [] }
+  const data = JSON.parse(raw), found = new Map()
+  const words = (o) => (o && typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => (typeof v === 'string' ? (/^(accessibilityLabel|content|simpleText|text)$/.test(k) ? [v] : []) : words(v))) : [])
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return
+    const l = o.lockupViewModel, r = o.videoRenderer ?? o.gridVideoRenderer
+    const id = l ? /VIDEO$/.test(l.contentType) && l.contentId : r?.videoId, title = l ? l.metadata?.lockupMetadataViewModel?.title?.content : r && (r.title?.runs?.[0]?.text ?? r.title?.simpleText)
+    if (/^[\w-]{11}$/.test(id || '') && title && !found.has(id)) {
+      const m = words(l ? l.metadata.lockupMetadataViewModel.metadata : r.publishedTimeText).map((t) => /(\d+) (second|minute|hour|day|week|month|year)s? ago/.exec(t)).find(Boolean)
+      // Sem data é estreia marcada ou transmissão no ar: fica para quando a lista voltar.
+      if (m) found.set(id, { kind: 'video', id, title, summary: '', url: `https://www.youtube.com/watch?v=${id}`, image: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, date: now - m[1] * AGO[m[2]], source: src.name, from: src.url })
+      return
+    }
+    for (const v of Object.values(o)) walk(v)
+  }
+  walk(data.contents)
+  return { name: String(data.metadata?.channelMetadataRenderer?.title ?? '').slice(0, 60), items: [...found.values()].slice(0, 15) }
+}
+const readChannel = async (id, get, src) => channelPage(await get(`https://www.youtube.com/channel/${id}/videos?hl=en`), src)
+/** O que uma fonte publicou, pela lista dela ou, no YouTube, também pela página do canal. */
+async function read(src, get) {
+  const id = channelOf(src.url)
+  try { return parse(await get(src.url), src) } catch (e) {
+    if (!id) throw e
+    const { items } = await readChannel(id, get, src).catch(() => { throw e })
+    if (!items.length) throw e
+    return items
+  }
+}
 async function discover(input, get) {
   const url = web(/^https?:\/\//i.test(input) ? input : input.startsWith('@') ? `https://www.youtube.com/${input}` : `https://${input}`)
   if (!url || !new URL(url).hostname.includes('.')) throw new Error('Esse endereço não parece um site.')
   const channel = /\/channel\/(UC[\w-]{22})/.exec(url)?.[1]
-  const text = await get(channel ? feedOf(channel) : url)
-  if (/<(rss|feed|rdf:RDF)[\s>]/i.test(text.slice(0, 3000))) return check(text, channel ? feedOf(channel) : url)
+  const viaPage = async (id) => { const { name, items } = await readChannel(id, get, { url: feedOf(id), name: '' }); if (!items.length) throw new Error('Essa fonte não tem publicações com data.'); return { name: name || 'YouTube', url: feedOf(id), on: true } }
+  if (channel) return get(feedOf(channel)).then((t) => check(t, feedOf(channel))).catch(() => viaPage(channel))
+  const text = await get(url)
+  if (/<(rss|feed|rdf:RDF)[\s>]/i.test(text.slice(0, 3000))) return check(text, url)
   const yt = /(^|\.)youtube\.com$/.test(new URL(url).hostname) && channelIn(text)
   const alt = (text.match(/<link\s[^>]*>/gi) ?? []).find((l) => /application\/(rss|atom)\+xml/i.test(attr(l, 'type')))
   const found = yt ? feedOf(yt) : alt ? web(attr(alt, 'href'), url) : ''
   if (!found) return { page: pageOf(text, url) }
-  return check(await get(found), found)
+  return yt ? get(found).then((t) => check(t, found)).catch(() => viaPage(yt)) : check(await get(found), found)
 }
 /** Uma página sem lista de publicações ainda vale como peça: título, imagem e nome do site. */
 function pageOf(text, url) {
@@ -161,4 +198,4 @@ const DEFAULTS = [
   ['MIT Technology Review', 'https://www.technologyreview.com/topic/artificial-intelligence/feed', 1], ['The Decoder', 'https://the-decoder.com/feed/', 1], ['TechCrunch IA', 'https://techcrunch.com/category/artificial-intelligence/feed/', 0],
 ].map(([name, url, on]) => ({ name, url, on: !!on }))
 
-module.exports = { about, keywords, fold, parse, mix, discover, search, sort, videoOf, recent, SPANS, spanOf, within, DEFAULTS }
+module.exports = { about, keywords, fold, parse, read, channelPage, mix, discover, search, sort, videoOf, recent, SPANS, spanOf, within, DEFAULTS }

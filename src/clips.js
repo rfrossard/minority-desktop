@@ -324,7 +324,7 @@ export class Card extends Pane {
         g.font = `300 96px ${FONT}`; g.fillStyle = '#8fc3d8'; g.fillText(e.source, 400, 250); g.font = `500 64px ${FONT}`
       }
       g.fillStyle = '#fff'; lines.forEach((l, i) => g.fillText(l, 64, y + i * 74))
-      g.font = `500 36px ${FONT}`; g.fillStyle = '#ffc478'; g.fillText([...(e.profile ? [] : [e.source]), ...[e.profile ? 'Abrir o perfil' : e.pinned ? 'incluído por você' : ago(e.date), e.vote > 0 ? 'mais assim' : e.why].filter(Boolean).map(tr)].join('  ·  '), 64, y - 84)
+      g.font = `500 36px ${FONT}`; g.fillStyle = '#ffc478'; g.fillText([...(e.profile ? [] : [e.source]), ...[e.embed ? 'Últimas publicações' : e.profile ? 'Abrir o perfil' : e.pinned ? 'incluído por você' : ago(e.date), e.vote > 0 ? 'mais assim' : e.why].filter(Boolean).map(tr)].join('  ·  '), 64, y - 84)
       if (e.kind === 'video') {
         g.fillStyle = 'rgba(6,20,29,.66)'; g.beginPath(); g.arc(W - 120, 120, 58, 0, 7); g.fill()
         g.fillStyle = '#fff'; g.beginPath(); g.moveTo(W - 138, 88); g.lineTo(W - 88, 120); g.lineTo(W - 138, 152); g.fill()

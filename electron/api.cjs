@@ -3,7 +3,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { Readable } = require('node:stream')
-const { about, keywords, parse, mix, discover, search, sort, videoOf, recent, SPANS, spanOf, within, DEFAULTS } = require('./feeds.cjs')
+const { about, keywords, read, mix, discover, search, sort, videoOf, recent, SPANS, spanOf, within, DEFAULTS } = require('./feeds.cjs')
 const { createBox, SUBS, TYPES, inside } = require('./files.cjs')
 const { arrange, clean } = require('./params.cjs')
 const { createTaste } = require('./taste.cjs')
@@ -159,7 +159,7 @@ function createApi({ voice, dir, box, pack, trash, show = () => {}, share = asyn
   async function pull(f) {
     const k = kept.get(f.url)
     if (k && Date.now() - k.at < 6 * 36e5) return k.items
-    const items = parse(await get(f.url), f)
+    const items = await read(f, get)
     if (f.search === 'artigos') kept.set(f.url, { at: Date.now(), items })
     // Um canal ou site pode trazer só o que fala de certas palavras.
     return f.words?.length && !f.search ? items.filter((i) => about(i, f.words)) : items
@@ -195,7 +195,7 @@ function createApi({ voice, dir, box, pack, trash, show = () => {}, share = asyn
   })
   const count = (r) => ({ videos: r.videos.length, decks: r.decks.length })
   const finder = createFinder({ get, pull })
-  const people = createPeople({ config, store, pull, get, find: (u) => discover(u, get), named: async (n) => (await finder.named(n, config.feeds))?.feed })
+  const people = createPeople({ config, store, pull, get, find: (u) => discover(u, get), named: async (n) => (await finder.named(n, config.feeds))?.feed, lang: () => config.lang })
   let results = null // a última busca: seguir e pôr na parede partem dela
   const listed = ({ topic, sources }) => ({
     topic, subject: !!topic && config.feeds.some((f) => f.on && f.search && !f.key && f.name === topic),
@@ -362,9 +362,11 @@ function createApi({ voice, dir, box, pack, trash, show = () => {}, share = asyn
     'POST people-find': async (_q, { text, lang }) => { const { n, partial } = await people.search(text, lang === 'en' ? 'en' : 'pt'); return view(partial ? 'Só o YouTube respondeu agora. Tente de novo para ver as outras contas.' : n ? `${many(n, 'resultado', 'resultados')}. Confira na prévia antes de incluir.` : 'Não achei contas com esse nome. Cole o endereço do perfil ou inclua só o nome.') },
     'POST people-keep': async (_q, { id }) => { const p = people.keep(id); return { ...(await view(`${p.name} está na lista. Complete as outras contas ao lado.`)), person: p.id } },
     'POST people-save': async (_q, { id, name, accounts }) => { await people.save(id, name, accounts); return view('Contas salvas.') },
+    'POST people-press': (_q, { id }) => { people.press(id); return view() },
     'POST people-toggle': (_q, { id }) => { people.toggle(id); return view() },
     'POST people-remove': (_q, { id }) => { people.remove(id); return view() },
     'POST people-open': (_q, { id, net }) => { const u = people.link(id, net); if (u) open(u); return {} },
+    'POST profile-page': (_q, { id, rect }) => { const i = people.known(id); if (i?.profile) reader.open({ ...i, embed: '' }, rect); return {} },
     'POST profile-browser': (_q, { id }) => { const i = people.known(id); if (i?.profile) open(i.url); return {} },
     'POST profiles-out': async () => { await reader.leave(); return {} },
     // ---- voz: o áudio vai por outro caminho; aqui só se liga, desliga e baixa o reconhecedor

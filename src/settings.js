@@ -59,7 +59,7 @@ const ours = (f) => /^arxiv:/.test(f.key ?? '') && !f.topic
 const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`
 
 const TABS = [['files', 'Arquivos'], ['feeds', 'Canais e notícias'], ['people', 'Influenciadores'], ['accounts', 'Contas'], ['hands', 'Gestos'], ['voice', 'Voz'], ['tests', 'Testes']]
-const NETS = [['youtube', 'YouTube', '@canal'], ['x', 'X', '@conta'], ['linkedin', 'LinkedIn', 'Endereço do perfil'], ['instagram', 'Instagram', '@conta']]
+const NETS = [['youtube', 'YouTube', '@canal'], ['x', 'X', '@conta'], ['linkedin', 'LinkedIn', 'Endereço do perfil'], ['instagram', 'Instagram', '@conta'], ['site', 'Blog', 'Endereço do blog ou da newsletter']]
 const netsOf = (p) => NETS.filter(([n]) => p.accounts[n]).map(([, n]) => n).join(', ')
 const plainText = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const VIEWS = [['parede', 'Na parede'], ['aberta', 'Aberto'], ['cheia', 'Tela cheia']] // jeitos de ver o arquivo na prévia
@@ -271,6 +271,7 @@ export class Settings {
       return this.#send(name, { id, name: of('name'), accounts: Object.fromEntries(NETS.map(([n]) => [n, of(n)])) })
     }
     if (name === 'people-open') return api.send(name, { id, net: b.dataset.net }).catch((e) => this.say(e.message))
+    if (name === 'people-press') return this.#send(name, { id })
     if (name === 'people-toggle') return this.#send(name, { id })
     if (name === 'people-remove') { if (this.sure !== id) { this.sure = id; return this.#draw() } this.sure = null; return this.#send(name, { id }) }
     if (name === 'profiles-out') return api.send(name).then(() => { b.textContent = 'Contas removidas' }).catch(() => {})
@@ -689,9 +690,9 @@ export class Settings {
     return [
       el('form', { className: 'person', onsubmit: (e) => { e.preventDefault(); this.act('people-save', e.target.querySelector('[data-act=people-save]')) } },
         field('Nome', 'name', p.name, { maxLength: 60 }), ...NETS.map((n) => field(n[1], n[0], at(n), { placeholder: n[2], maxLength: 200 })), button('Salvar', 'people-save', { className: 'hot main', data })),
-      el('p', { className: 'why', textContent: [p.feed ? (p.last ? `Último vídeo: ${ago(p.last)}` : 'Nenhum vídeo por enquanto') : '', 'Os vídeos do YouTube chegam sozinhos. X, LinkedIn e Instagram abrem no perfil: essas redes não deixam o app ler as publicações.'].filter(Boolean).join('. ') }),
+      el('p', { className: 'why', textContent: [p.feed ? (p.failed ? 'O YouTube não respondeu agora' : p.last ? `Último vídeo: ${ago(p.last)}` : 'Nenhum vídeo por enquanto') : '', p.texts ? `Notícias e textos: ${p.texts}` : p.press === false ? '' : 'Nenhuma notícia por enquanto', 'X e LinkedIn só mostram as publicações depois do seu login'].filter(Boolean).join('. ') + '.' }),
       ...(linked.length ? [el('div', { className: 'pair' }, el('span', { textContent: 'Abrir no navegador' }), ...linked.map(([n, label]) => button(label, 'people-open', { translate: false, data: { ...data, net: n }, ariaLabel: `Abrir no navegador: ${label}` })))] : []),
-      el('div', { className: 'pair' }, button(p.on ? 'Desligar' : 'Ligar', 'people-toggle', { data }), button(sure ? 'Remover mesmo?' : 'Remover', 'people-remove', { className: `hot${sure ? ' main' : ''}`, data }))]
+      el('div', { className: 'pair' }, button(p.on ? 'Desligar' : 'Ligar', 'people-toggle', { data }), button(p.press === false ? 'Trazer notícias' : 'Desligar notícias', 'people-press', { data }), button(sure ? 'Remover mesmo?' : 'Remover', 'people-remove', { className: `hot${sure ? ' main' : ''}`, data }))]
   }
 
   /** Uma fonte achada na busca: seguir ela inteira, só o assunto dentro dela, ou levar um item para a parede. */

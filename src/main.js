@@ -439,6 +439,7 @@ function act(name, el) {
   if (name === 'toggle') return toggle()
   if (name === 'turn') return turnPage()
   if (name === 'leave') return stopReading()
+  if (name === 'profile-page') { const { rect, entry } = page; page.flip(1); api.send(name, { id: entry.id, rect }).catch(() => {}); return say('Abrindo o perfil completo') }
   if (name === 'profile-browser') { api.send(name, { id: page.entry.id }).catch(() => {}); return say('Perfil aberto no navegador') }
   if (name.startsWith('lang:')) { const l = name.slice(5); say(`Resumo em ${LANGS[l].toLowerCase()}`); return page.speak(l) }
   if (name === 'share') { say('Abrindo o WhatsApp Web'); return page.share().then((t) => say(t, 'share')).catch((e) => say(e.message)) }

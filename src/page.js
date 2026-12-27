@@ -192,7 +192,7 @@ export class Page {
     if (e.profile) return this.verso.replaceChildren(
       el('header', {}, el('div', {}, el('small', { textContent: e.source, translate: false }), el('h1', { textContent: e.title, translate: false }))),
       el('section', { className: 'about' }, el('div', { className: 'box' }, el('h2', { textContent: 'Perfil na página oficial' }), el('p', { textContent: 'O app mostra a página da rede e não lê nem guarda o que aparece nela. Se ela pedir login, você entra nela mesma, com o teclado. Para entrar com a conta do Google ou da Apple, abra no navegador.' }))),
-      el('footer', {}, button('Abrir no navegador', 'profile-browser'), button(this.to ? `WhatsApp para ${this.to}` : 'Compartilhar no WhatsApp', 'share')))
+      el('footer', {}, ...(e.embed ? [button('Perfil completo', 'profile-page')] : []), button('Abrir no navegador', 'profile-browser'), button(this.to ? `WhatsApp para ${this.to}` : 'Compartilhar no WhatsApp', 'share')))
     this.verso.replaceChildren(
       el('header', {}, el('div', {}, el('small', { textContent: e.source, translate: false }), el('h1', { textContent: this.title ?? e.title, translate: false })), ...(d && langs.length > 1 ? [el('nav', {}, ...langs.map(tongue))] : [])),
       ...(!d ? [el('p', { className: 'wait', textContent: 'Lendo a notícia' })] : [

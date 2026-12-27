@@ -13,7 +13,8 @@ A wall of videos, slide decks, news and 3D objects that you control with your ba
 - **Voice commands (optional).** Say "open this", "next slide" or "skip 30 seconds", in English or Portuguese. Speech is recognized on your computer.
 - **Your files.** Drop MP4, MOV, WebM, PDF, PowerPoint or HTML files into `~/Minority Desktop` and they appear on the wall.
 - **Presentation mode.** Full screen, with slides turned by thumb, index finger, pinch or keyboard.
-- **News.** Follow YouTube channels, sites, topics and people. Vote with your thumb and the app learns what to show first.
+- **News.** Follow YouTube channels, sites and topics. Vote with your thumb and the app learns what to show first.
+- **People.** Follow someone and see their latest YouTube videos, blog posts, Instagram posts and news that mentions them. X and LinkedIn open on their official pages.
 - **3D objects.** Twelve models you can rotate, zoom and take apart, including a robotic hand that copies yours.
 - **English and Portuguese**, switchable inside the app.
 
