@@ -1,6 +1,7 @@
 // Configuração: os nomes das partes à esquerda, uma parte por vez à direita, sempre inteira na tela.
 // Em Conteúdos, os arquivos, os canais e a prévia do que foi escolhido ficam lado a lado. Lista comprida vira páginas.
 import { api } from './api.js'
+import { WEB } from './where.js'
 import { EXAMPLES } from './commands.js'
 import { check } from './check.js'
 import { ago, Curate } from './curate.js'
@@ -58,7 +59,7 @@ const kindOf = (f) => (f.search && !f.key ? 'Palavras-chave' : `${channelOf(f) ?
 const ours = (f) => /^arxiv:/.test(f.key ?? '') && !f.topic
 const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`
 
-const TABS = [['files', 'Arquivos'], ['feeds', 'Canais e notícias'], ['people', 'Influenciadores'], ['accounts', 'Contas'], ['hands', 'Gestos'], ['voice', 'Voz'], ['tests', 'Testes']]
+const TABS = [['files', 'Arquivos'], ['feeds', 'Canais e notícias'], ['people', 'Influenciadores'], ['accounts', 'Contas'], ['hands', 'Gestos'], ...(WEB ? [] : [['voice', 'Voz']]), ['tests', 'Testes']]
 const NETS = [['youtube', 'YouTube', '@canal'], ['x', 'X', '@conta'], ['linkedin', 'LinkedIn', 'Endereço do perfil'], ['instagram', 'Instagram', '@conta'], ['site', 'Blog', 'Endereço do blog ou da newsletter']]
 const netsOf = (p) => NETS.filter(([n]) => p.accounts[n]).map(([, n]) => n).join(', ')
 const plainText = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -191,6 +192,7 @@ export class Settings {
 
   async act(name, b) {
     if (name === 'settings-close') return this.close()
+    if (name.startsWith('web:')) return api.panels.act(name.slice(4), b, this)
     if (name === 'hold') { always = !always; try { localStorage.setItem(HOLD, always ? 'palma' : '') } catch {} return this.#draw() }
     if (name.startsWith('tab:')) { this.curating = null; this.page = name.slice(4); this.more = this.sure = null; if (this.pick?.loose) this.pick = null; if (this.lists) this.last = this.page; this.#draw(); return this.lists && this.config ? undefined : this.refresh() }
     if (name === 'voice-call') { this.voice.setAlways(!this.voice.always); return this.#draw() }
@@ -301,6 +303,7 @@ export class Settings {
   }
   say(text) { const n = this.root.querySelector('#note'); if (n) n.textContent = text }
 
+  get #tabs() { return api.panels?.admin ? [...TABS, ['users', 'Usuários']] : TABS }
   #draw() {
     const old = this.root.querySelector('main')?.scrollTop ?? 0, content = this.lists, lists = content && this.config && !this.curating
     this.#choose()
@@ -310,9 +313,9 @@ export class Settings {
     this.root.classList.toggle('peeking', !!lists)
     const tongue = (lang, name) => { const on = lang === mainLang(), b = button(name, `main:${lang}`, { className: `hot${on ? ' on' : ''}`, lang, translate: false }); b.ariaPressed = String(on); return b }
     this.root.replaceChildren(
-      el('nav', {}, ...TABS.map(([id, name]) => { const b = button(name, `tab:${id}`, { className: `hot${id === this.page ? ' on' : ''}` }); b.setAttribute('aria-current', id === this.page ? 'page' : 'false'); return b }),
+      el('nav', {}, ...this.#tabs.map(([id, name]) => { const b = button(name, `tab:${id}`, { className: `hot${id === this.page ? ' on' : ''}` }); b.setAttribute('aria-current', id === this.page ? 'page' : 'false'); return b }),
         el('div', { className: 'lang' }, el('span', { textContent: 'Idioma' }), tongue('pt', 'Português'), tongue('en', 'English'))),
-      el('header', {}, el('h1', { textContent: TABS.find(([id]) => id === this.page)[1] }), el('div', { id: 'note', role: 'status' }), button('Pronto', 'settings-close')),
+      el('header', {}, el('h1', { textContent: this.#tabs.find(([id]) => id === this.page)[1] }), el('div', { id: 'note', role: 'status' }), button('Pronto', 'settings-close')),
       main, ...(lists ? [this.#peek()] : []))
     if (lists) this.#fill(this.page)
     main.scrollTop = content ? 0 : old
@@ -498,21 +501,24 @@ export class Settings {
       ...(likes.length ? [el('div', { className: 'chips taste' }, el('span', { textContent: 'Mais' }), ...likes.slice(0, 6).map((t) => chip(t, 'like')))] : []),
       ...(dislikes.length ? [el('div', { className: 'chips taste' }, el('span', { textContent: 'Menos' }), ...dislikes.slice(0, 6).map((t) => chip(t, 'dislike')))] : []),
       row('Tamanho do resumo', 'Muda também no verso', el('div', { className: 'size' }, button('−', 'style:size:-1', { disabled: size <= -2, ariaLabel: 'Resumos: menores' }), el('b', { textContent: plural(3 + size, 'frase', 'frases') }), button('+', 'style:size:1', { disabled: size >= 2, ariaLabel: 'Resumos: maiores' }))),
-      row('Linguagem', 'Vale quando o Ollama escreve', button({ [-1]: 'Simples', 0: 'Normal', 1: 'Técnica' }[level], 'style:level:1', { ariaLabel: 'Trocar a linguagem dos resumos' })),
+      ...(WEB ? [] : [row('Linguagem', 'Vale quando o Ollama escreve', button({ [-1]: 'Simples', 0: 'Normal', 1: 'Técnica' }[level], 'style:level:1', { ariaLabel: 'Trocar a linguagem dos resumos' }))]),
       ...(up + down || size || level ? [button(this.sure === 'taste-reset' ? 'Esquecer mesmo?' : 'Esquecer tudo', 'taste-reset', { className: `hot${this.sure === 'taste-reset' ? ' main' : ''}` })] : []),
     ]
   }
   _accounts() {
     const w = this.whats, field = (label, props) => el('label', {}, el('span', { textContent: label }), el('input', props))
     return [
+      ...(api.panels?.accounts() ?? []),
       el('h2', { textContent: 'WhatsApp' }), el('p', { textContent: w ? `As mensagens abrem prontas na conversa com ${w.name}. Você confere e envia.` : 'Sem destinatário padrão: a mensagem abre pronta e você escolhe a conversa.' }),
       el('form', { className: 'whats', onsubmit: (e) => { e.preventDefault(); this.act('whats-set') } },
         field('Nome', { value: w?.name ?? '', placeholder: 'Como você chama essa pessoa', maxLength: 40 }), field('Número com o código do país', { type: 'tel', value: w ? `+${w.phone}` : '', placeholder: '+55 11 91234-5678' }),
         button('Salvar', 'whats-set', { className: 'hot main' }), ...(w ? [button('Tirar o padrão', 'whats-clear')] : [])),
-      el('h2', { textContent: 'YouTube' }), el('p', { textContent: 'Se você entrou na sua conta para ver um vídeo, o login fica guardado só neste app.' }), button('Sair da conta', 'youtube-out'),
-      el('h2', { textContent: 'X, LinkedIn e Instagram' }), el('p', { textContent: 'Os logins que você fizer nas páginas dessas redes ficam só neste app.' }), button('Sair de todas', 'profiles-out'),
+      ...(WEB ? [] : [el('h2', { textContent: 'YouTube' }), el('p', { textContent: 'Se você entrou na sua conta para ver um vídeo, o login fica guardado só neste app.' }), button('Sair da conta', 'youtube-out'),
+      el('h2', { textContent: 'X, LinkedIn e Instagram' }), el('p', { textContent: 'Os logins que você fizer nas páginas dessas redes ficam só neste app.' }), button('Sair de todas', 'profiles-out')]),
     ]
   }
+  /** Só no site, para quem o administra. */
+  _users() { return api.panels.users(this) }
   _hands() {
     const row = (name, hint, act, now, less, more) => el('div', { className: 'row' }, el('div', {}, el('b', { textContent: name }), el('small', { textContent: hint })), el('div', { className: 'size' }, button('−', `${act}:-1`, { ariaLabel: `${name}: ${less}` }), el('b', { className: now }), button('+', `${act}:1`, { ariaLabel: `${name}: ${more}` })))
     return [
@@ -657,6 +663,7 @@ export class Settings {
   }
   #files() {
     const { folders, box } = this.config, base = (p) => p.split('/').pop(), all = this.#all, line = this.#line.bind(this)
+    if (WEB && this.more === 'files') return this.#column('files', 'Arquivos', [], [el('p', { textContent: 'Arraste para a janela vídeos MP4, MOV ou WebM, PDF e legendas. PowerPoint, exporte em PDF antes.' })], all.length ? [line('Testar todos', '', 'test-all')] : [])
     if (this.more === 'files') return this.#column('files', 'Arquivos', [], [el('p', { textContent: `Copie vídeos, PDF, PowerPoint ou HTML para a pasta “${base(box.path)}”. A parede se atualiza sozinha.` })], [
       line('Abrir a pasta', '', 'box-show'), line('Acompanhar outra pasta', '', 'folder-add'),
       ...(all.length ? [line('Testar todos', '', 'test-all')] : []), ...(box.files.length ? [] : [line('Repor o acervo do app', '', 'pack-back')]),

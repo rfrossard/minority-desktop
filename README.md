@@ -76,6 +76,14 @@ Voice is off by default. In **Settings**, **Voice**, download the speech model o
 
 While you present, or while a video plays with sound, start with "computer".
 
+## Website
+
+The same app also runs as a website, with each visitor's own webcam. Camera images never leave the visitor's computer. People create an account to keep their own files, and an administrator approves accounts and sets how much space each one gets.
+
+- `npm run dev:web` builds and serves it on your machine. `npm run build:web` only builds it.
+- To host it on Vercel, deploy this branch, connect a **private** Blob store and set `ADMIN_CODIGO_SHA256` to the SHA-256 (hex) of a secret code. Open `https://your-site/#admin=<code>` once to create the administrator account.
+- The website leaves out voice commands, local models and PowerPoint files (export them to PDF).
+
 ## Privacy
 
 Camera images are processed on your computer. They are not recorded or sent anywhere. The microphone is used only while voice is on, and audio is also processed on your computer and never recorded. It uses the internet for the sources and searches you choose and for the pages you open.

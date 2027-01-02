@@ -7,7 +7,7 @@ const SKIP = /^(src\/(style|en|i18n|demo|synth)\.|electron\/(taste|digest))/
 export function texts(root = new URL('..', import.meta.url).pathname) {
   const out = new Map()
   const add = (file, s, line) => { const t = s.replace(/\s+/g, ' ').trim(); if (/\p{L}{2}/u.test(t)) out.set(t, `${file}:${line}`) }
-  for (const dir of ['src', 'src/objects', 'electron']) for (const f of readdirSync(`${root}/${dir}`)) {
+  for (const dir of ['src', 'src/objects', 'src/web', 'server', 'electron']) for (const f of readdirSync(`${root}/${dir}`)) {
     const name = `${dir}/${f}`
     if (!/\.c?js$/.test(f) || SKIP.test(name)) continue
     const code = readFileSync(`${root}/${name}`, 'utf8')

@@ -1,5 +1,6 @@
 // Peças de vidro curvo: vídeo, apresentação que passa sozinha e notícia. De longe são translúcidas;
 // abertas, ficam nítidas e com as cores originais, para dar para ler.
+import { api } from './api.js'
 import * as THREE from 'three'
 import { locale, tr } from './i18n.js'
 
@@ -293,7 +294,7 @@ export class Card extends Pane {
     this.entry = entry
     this.image = null
     this.#draw()
-    if (entry?.image) loadImage(`api/image?id=${encodeURIComponent(entry.id)}`).then((i) => this.entry === entry && this.#draw((this.image = i))).catch(() => {})
+    if (entry?.image) api.image(entry.id).then(loadImage).then((i) => this.entry === entry && this.#draw((this.image = i))).catch(() => {})
   }
   #draw(image) {
     const g = this.canvas.getContext('2d'), e = this.entry, W = 1280, H = 720

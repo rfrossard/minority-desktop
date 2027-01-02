@@ -75,7 +75,7 @@ function recipient(name, phone) {
   return { name: name.trim().slice(0, 40) || `+${n}`, phone: n }
 }
 
-function createApi({ voice, dir, box, pack, trash, show = () => {}, share = async () => 'nova', fetch, pickFolder, pickFiles = async () => [], fullscreen = () => {}, open = () => {}, setLang, reader, render, offices }) {
+function createApi({ voice, dir, box, pack, trash, show = () => {}, share = async () => 'nova', fetch, pickFolder, pickFiles = async () => [], fullscreen = () => {}, open = () => {}, setLang, reader, render, offices, link = (n) => `media/${n}` }) {
   const CONFIG = path.join(dir, 'fontes.json'), CACHE = path.join(dir, 'ia.json')
   const load = (file, base) => { try { return { ...base, ...JSON.parse(fs.readFileSync(file, 'utf8')) } } catch { return base } }
   const config = load(CONFIG, { feeds: DEFAULTS, folders: [], pins: [], installed: [], names: {}, items: {}, people: [] })
@@ -298,10 +298,10 @@ function createApi({ voice, dir, box, pack, trash, show = () => {}, share = asyn
     return { said: text && `${text[0].toUpperCase()}${text.slice(1)}.`, library: folders + files > 0 }
   }
 
-  const entry = (f) => { const n = numberOf(f.pdf ?? f.file); return { id: `meu-${n}`, name: f.name, path: f.root, src: `media/${n}`, opts: config.items[f.root] ?? {} } }
+  const entry = (f) => { const n = numberOf(f.pdf ?? f.file); return { id: `meu-${n}`, name: f.name, path: f.root, src: link(n, f.pdf ?? f.file), opts: config.items[f.root] ?? {} } }
   // Legendas ao lado do vídeo: nome.srt, nome.pt.srt, nome.en.vtt.
   const TONGUES = { pt: 'Português', 'pt-br': 'Português', en: 'Inglês', es: 'Espanhol' }
-  const withSubs = (f, subs) => { const stem = f.file.slice(0, -path.extname(f.file).length); return { ...entry(f), subs: subs.filter((s) => s.replace(SUBS, '') === stem || (s.startsWith(`${stem}.`) && /^\.[\w-]{2,8}$/.test(s.replace(SUBS, '').slice(stem.length)))).sort().map((s) => { const lang = s.replace(SUBS, '').slice(stem.length + 1).toLowerCase(); return { label: TONGUES[lang] ?? (lang || 'Ligada'), src: `media/${numberOf(s)}` } }) } }
+  const withSubs = (f, subs) => { const stem = f.file.slice(0, -path.extname(f.file).length); return { ...entry(f), subs: subs.filter((s) => s.replace(SUBS, '') === stem || (s.startsWith(`${stem}.`) && /^\.[\w-]{2,8}$/.test(s.replace(SUBS, '').slice(stem.length)))).sort().map((s) => { const lang = s.replace(SUBS, '').slice(stem.length + 1).toLowerCase(); return { label: TONGUES[lang] ?? (lang || 'Ligada'), src: link(numberOf(s), s) } }) } }
 
   const ROUTES = {
     'GET config': async () => { await setup; return view() },

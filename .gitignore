@@ -5,3 +5,6 @@ public/library/
 acervo/
 traducao/
 public/traducao/
+dist-web/
+.contas/
+.vercel

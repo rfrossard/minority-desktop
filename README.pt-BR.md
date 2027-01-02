@@ -252,6 +252,14 @@ Os botões aparecem quando a mão sobe ou o mouse anda.
 
 Esc fecha qualquer teste. Os limites de cada gesto estão no começo de `src/engine.js`.
 
+## Site
+
+O mesmo app também roda como site, com a câmera de cada visitante. As imagens da câmera não saem do computador da pessoa. Cada um cria uma conta para guardar os próprios arquivos, e quem administra aprova as contas e define o espaço de cada uma.
+
+- `npm run dev:web` monta e abre no seu computador. `npm run build:web` só monta.
+- Na Vercel: publique este ramo, ligue um Blob **privado** e defina `ADMIN_CODIGO_SHA256` com o SHA-256 (hex) de um código secreto. Abra `https://seu-site/#admin=<código>` uma vez para criar a conta de administrador.
+- Ficam de fora a voz, os modelos locais e arquivos do PowerPoint (exporte em PDF).
+
 ## Desenvolvimento
 
 `npm test` roda os testes do motor de gestos. O nome do app é o `productName` em `package.json`.

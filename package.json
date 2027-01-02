@@ -11,12 +11,13 @@
     "assets": "node scripts/copy-assets.mjs",
     "dev": "npm run assets && vite",
     "build": "npm run assets && vite build",
+    "build:web": "node scripts/copy-assets.mjs web && vite build -c vite.web.config.js",
+    "dev:web": "npm run build:web && node scripts/servir.mjs",
     "start": "npm run build && electron .",
     "test": "vitest run"
   },
   "devDependencies": {
     "electron": "^45.8.2",
-    "sherpa-onnx-node": "2.0.4",
     "sherpa-onnx-node": "2.0.4",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
@@ -25,6 +26,7 @@
     "@aiden0z/pptx-renderer": "^1.4.0",
     "@browsermt/bergamot-translator": "^0.4.9",
     "@mediapipe/tasks-vision": "^1.5.0",
+    "@vercel/blob": "^3.0.1",
     "jszip": "^3.10.2",
     "pdfjs-dist": "^6.5.438",
     "three": "^0.188.0"

@@ -80,7 +80,7 @@ export class Page {
     this.#read()
     const { shot } = await api.send('read-shot').catch(() => ({}))
     if (key !== this.key) return
-    if (shot) { const i = new Image(); i.src = `api/shot?n=${shot}`; await i.decode().catch(() => {}); if (key !== this.key) return; this.front.replaceChildren(i) }
+    if (shot) { const i = new Image(); i.src = `api/shot?n=${shot}`; await i.decode().catch(() => {}); if (key !== this.key) return; this.front.replaceChildren(i) } else api.cover?.(this.front)
     this.root.hidden = false
     this.shown = true
     this.lifting = false

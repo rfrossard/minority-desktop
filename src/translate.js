@@ -1,3 +1,5 @@
+import { WEB } from './where.js'
+
 // Tradutor dentro do app: roda no computador, com os modelos que vêm no pacote. Nenhum texto sai daqui.
 export const LANGS = { pt: 'Português', en: 'Inglês' }
 
@@ -51,6 +53,16 @@ function load(from, to) {
   return loaded.get(key)
 }
 
+/** No site, o tradutor que já vem no Chrome, quando há: ele também roda no computador. Sem ele, fica o texto original. */
+async function byBrowser(list, sourceLanguage, targetLanguage) {
+  const T = globalThis.Translator, can = await T?.availability({ sourceLanguage, targetLanguage })
+  // Baixar os idiomas pede um clique; sem ele, fica para a próxima vez.
+  if (!can || can === 'unavailable' || (can !== 'available' && !navigator.userActivation?.isActive)) throw new Error('sem tradutor neste navegador')
+  const t = await T.create({ sourceLanguage, targetLanguage }), out = []
+  for (const text of list) out.push({ target: { text: await t.translate(text) } })
+  return out
+}
+
 // Traduções já feitas valem para a próxima abertura.
 const KEPT = 'maestro.traducoes'
 const kept = new Map((() => { try { return JSON.parse(localStorage.getItem(KEPT)) ?? [] } catch { return [] } })())
@@ -62,8 +74,8 @@ export function translate(list, from, to) {
     const miss = [...new Set(list.filter((t) => t.trim() && !kept.has(key(t))))]
     if (miss.length) {
       const path = from === 'en' || to === 'en' ? [[from, to]] : [[from, 'en'], ['en', to]]
-      for (const [a, b] of path) await load(a, b)
-      const out = await call('translate', { models: path.map(([a, b]) => ({ from: a, to: b })), texts: miss.map((text) => ({ text, html: false, qualityScores: false })) })
+      for (const [a, b] of path) if (!WEB) await load(a, b)
+      const out = WEB ? await byBrowser(miss, from, to) : await call('translate', { models: path.map(([a, b]) => ({ from: a, to: b })), texts: miss.map((text) => ({ text, html: false, qualityScores: false })) })
       miss.forEach((t, i) => kept.set(key(t), out[i].target.text.trim()))
       while (kept.size > 500) kept.delete(kept.keys().next().value)
       try { localStorage.setItem(KEPT, JSON.stringify([...kept])) } catch {}

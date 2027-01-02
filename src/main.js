@@ -3,6 +3,7 @@ import { Cursor } from './cursor.js'
 import { Present, SLIDE } from './present.js'
 import { Guide, suggest, ACTIONS, handed, voicing } from './guide.js'
 import { api } from './api.js'
+import { WEB } from './where.js'
 import { loadContent, NEWS, whatChanged } from './content.js'
 import { resize, visibleZone } from './lens.js'
 import * as mimes from './mime.js'
@@ -494,7 +495,7 @@ function placeSteps(clock) {
 }
 addEventListener('keydown', (e) => {
   const plain = e.target.tagName !== 'INPUT' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat, letter = e.key.toLowerCase()
-  if (plain && letter === 'z') return toggleVoice()
+  if (plain && letter === 'z' && !WEB) return toggleVoice()
   if (plain && !ritual.active && letter === 'o' && gazed()) return toggleEyes()
   if (plain && !frozen && letter === 'f' && gazed()) return fullVideo()
   if (present.showing) {
@@ -867,5 +868,5 @@ speak(mainLang())
 requestAnimationFrame(frame)
 if (demo) Object.assign(window, { voice, orders, eyes, tracker, toggleEyes, page, steps, player, watching, onEvent, buttonAt, present, guideMod: { suggest, ACTIONS }, mimes, goBack, freeze, past, settings, read, loadNews, synthHand, screenHand, xray, wall, ritual, engine, guide })
 else startCamera()
-voice.resume().then((t) => t && voice.note(t))
+if (!WEB) voice.resume().then((t) => t && voice.note(t))
 if (demo) openEyes(true)

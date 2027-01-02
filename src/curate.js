@@ -33,7 +33,8 @@ export class Curate {
     const i = this.item
     this.moved = 0
     if (!i) return this.#end()
-    const image = i.image ? el('img', { src: `api/image?id=${encodeURIComponent(i.id)}`, alt: '', onerror: (e) => e.target.remove() }) : ''
+    const image = i.image ? el('img', { alt: '', onerror: (e) => e.target.remove() }) : ''
+    if (image) api.image(i.id).then((src) => (image.src = src)).catch(() => image.remove())
     this.card = el('article', { className: 'card' }, image, el('div', {},
       el('small', { textContent: [i.source, ago(i.date), i.kind === 'video' ? 'vídeo' : ''].filter(Boolean).join('  ·  ') }), el('h2', { textContent: i.title, translate: false }), el('p', { textContent: i.summary || '', translate: false }), ...(i.why ? [el('em', { textContent: i.why })] : [])))
     this.root.replaceChildren(
