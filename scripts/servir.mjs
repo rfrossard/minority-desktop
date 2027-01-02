@@ -21,7 +21,7 @@ export function serve({ dir = path.join(root, '.contas'), port = 5180, code = 'a
     }
     const file = path.join(dist, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname))
     const body = file.startsWith(dist + path.sep) && (await readFile(file).catch(() => null))
-    a.writeHead(body ? 200 : 404, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }); a.end(body || '')
+    a.writeHead(body ? 200 : 404, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream', 'cache-control': /\/(assets|objetos|models|wasm)\//.test(file) ? 'public, max-age=3600' : 'no-cache' }); a.end(body || '')
   })
   return new Promise((ok) => s.listen(port, '127.0.0.1', () => ok(s)))
 }

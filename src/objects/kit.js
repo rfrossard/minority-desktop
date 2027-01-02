@@ -133,7 +133,7 @@ export const heat = (o, v) => o.traverse((q) => { const h = q.material?.uniforms
 /** Lê uma malha preparada por scripts/objetos/preparar.py. */
 const files = new Map()
 export function load(name) {
-  if (!files.has(name)) files.set(name, fetch(`objetos/${name}.bin`).then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer() }).then((raw) => {
+  if (!files.has(name)) files.set(name, fetch(`objetos/${name}.bin`, { priority: 'low' }).then((r) => { if (!r.ok) throw new Error(name); return r.arrayBuffer() }).then((raw) => {
     const n = new DataView(raw).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, n)))
     let at = 4 + n
     const take = (T, length) => { const a = new T(raw, at, length); at += a.byteLength; at += -at & 3; return a }

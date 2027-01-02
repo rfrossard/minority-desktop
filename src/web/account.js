@@ -24,7 +24,7 @@ export function panels(me, leave) {
         el('h2', { textContent: 'Sua conta' }),
         el('p', {}, el('b', { textContent: conta.nome, translate: false }), el('br'), el('span', { textContent: conta.email, translate: false })),
         ...(conta.estado === 'ativa' ? [el('p', { textContent: `Arquivos: ${size(conta.usado)} de ${size(conta.cota)}` }), el('p', { textContent: 'Só você vê os seus arquivos na parede. Quem administra o site vê o seu nome, o e-mail e quanto espaço você usa.' })] : [el('p', { className: 'why', textContent: 'Sua conta ainda espera aprovação. Até lá, dá para usar tudo, menos guardar arquivos.' })]),
-        el('div', { className: 'pair' }, button('Sair', 'out'), button(changing ? 'Fechar' : 'Senha e exclusão', 'password')),
+        el('div', { className: 'pair' }, button('Sair', 'out'), ...(conta.estado === 'ativa' ? [button('Primeiros passos', 'guide')] : []), button(changing ? 'Fechar' : 'Senha e exclusão', 'password')),
         ...(changing ? password() : []),
       ]
     },
@@ -51,6 +51,7 @@ export function panels(me, leave) {
     async act(name, b, s) {
       if (name === 'door') { sessionStorage.removeItem('web.dentro'); return location.reload() }
       if (name === 'out') return out(s)
+      if (name === 'guide') { await leave(); sessionStorage.setItem('web.guia', '1'); sessionStorage.removeItem('web.dentro'); return location.reload() }
       if (name === 'password') { changing = !changing; return s.redraw() }
       if (name === 'again') { failed = ''; return s.redraw() }
       if (name === 'copy') return navigator.clipboard.writeText(link).then(() => s.say('Link copiado')).catch(() => s.say('Selecione o link e copie'))

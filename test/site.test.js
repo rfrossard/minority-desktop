@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createServer } from '../server/app.js'
 import { fetchPublic, isPublic } from '../server/busca.js'
@@ -135,6 +136,17 @@ describe('leitura de fontes', () => {
     expect((await v.go(at('https://blog.exemplo.com/'))).status).toBe(403)
     expect((await ana.go(at('https://blog.exemplo.com/'))).text).toBe('<p>oi')
     for (const u of ['http://x.com:8080/', 'https://127.0.0.1/', 'https://[::1]/', 'https://localhost/', 'https://a.internal/', 'https://u:p@x.com/', 'file:///etc/passwd', 'https://x.com:8443/']) expect((await ana.go(at(u))).status, u).toBe(403)
+  })
+  it('imagens saem menores; só o que é de todos fica na rede da Vercel; sair limpa o navegador', async () => {
+    const big = await sharp({ create: { width: 2400, height: 1200, channels: 3, background: '#135', noise: { type: 'gaussian', mean: 120, sigma: 40 } } }).png().toBuffer()
+    handle = createServer({ store: folderStore(dir), adminHash: sha(CODE), now: () => time, ask: async () => ({ status: 200, headers: new Headers({ 'content-type': 'image/png' }), body: big }) })
+    const { ana } = await crew(), at = (host) => `buscar?como=imagem&u=${encodeURIComponent(`https://${host}/a.png`)}`
+    const r = await handle(new Request(`${HOST}/api/${at('the-decoder.com')}`)), size = await sharp(Buffer.from(await r.arrayBuffer())).metadata()
+    expect([r.headers.get('content-type'), size.format, size.width, size.height]).toEqual(['image/webp', 'webp', 960, 480])
+    expect((await ana.go(at('the-decoder.com'))).headers.get('cache-control')).toMatch(/^public, .*s-maxage/)
+    expect((await ana.go(at('blog.exemplo.com'))).headers.get('cache-control')).toMatch(/^private, (?!.*s-maxage)/)
+    expect((await ana.go(`arquivo?id=${(await send(ana, 'a.pdf', 'x')).id}`)).headers.get('cache-control')).toMatch(/^private/)
+    expect((await ana.go('sair', {})).headers.get('clear-site-data')).toBe('"cache"')
   })
   it('confere também o destino de um desvio e o endereço de rede', async () => {
     const to = (location) => async (url) => (url.hostname === 'x.com' ? { status: 302, headers: new Headers({ location }) } : { status: 200, headers: new Headers({ 'content-type': 'text/xml' }), body: Buffer.from('a') })

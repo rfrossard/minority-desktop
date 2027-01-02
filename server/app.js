@@ -16,6 +16,8 @@ const clean = (s, most) => String(s ?? '').replace(/[\p{C}\s]+/gu, ' ').trim().s
 const keyOf = (email) => sha(email)
 const account = (key) => `contas/${key}.json`, shelf = (id) => `listas/${id}.json`, settings = (id) => `ajustes/${id}.json`, place = (id, file) => `arquivos/${id}/${file}`
 
+/** As fontes publicam imagens de até 2 MB; a parede usa bem menos. Sem conseguir diminuir, vai a original. */
+const smaller = async (body) => (await import('sharp')).default(body, { limitInputPixels: 5e7 }).rotate().resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78 }).toBuffer()
 /**
  * `adminHash`: sha256 do código de administrador, mandado uma vez ao dono do site. Depois de usado, não vale mais.
  * O segredo das sessões nasce sozinho no primeiro uso e fica na guarda privada.
@@ -64,7 +66,8 @@ export function createServer({ store, adminHash = '', now = Date.now, ask }) {
     return c.value && c.value.versao === t.versao && c.value.estado !== BLOCKED ? { ...c.value, chave: t.chave } : null
   }
   const enter = async (request, a, k) => ({ 'set-cookie': `${COOKIE}=${ticket({ chave: k, versao: a.versao, ate: now() + 30 * DAY }, await key())}; Path=/; Max-Age=${30 * 86400}; HttpOnly; SameSite=Lax${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}` })
-  const LEAVE = { 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax` }
+  // Sair apaga também o que o navegador guardou: os arquivos de uma conta não ficam para a próxima pessoa.
+  const LEAVE = { 'clear-site-data': JSON.stringify('cache'), 'set-cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax` }
   const member = (a) => { if (!a) throw new Refusal('Entre na sua conta.', 401); if (a.estado !== ACTIVE) throw new Refusal('Sua conta ainda espera aprovação.', 403); return a }
   const admin = (a) => { if (!member(a).admin) throw new Refusal('Só para quem administra o site.', 403); return a }
   const password = (s) => { const t = String(s ?? ''); if (t.length < 10) throw new Refusal('A senha precisa de pelo menos 10 letras ou números.'); if (t.length > 200) throw new Refusal('Senha longa demais.'); return t }
@@ -200,19 +203,23 @@ export function createServer({ store, adminHash = '', now = Date.now, ask }) {
       if (!/^[\w-]{16}\.\w{3,4}$/.test(id) || !type) throw new Refusal('Esse arquivo não está mais na sua conta.', 404)
       const r = await store.open(place(a.id, id), /^bytes=\d+-\d*$/.test(request.headers.get('range') ?? '') ? request.headers.get('range') : null)
       if (!r) throw new Refusal('Esse arquivo não está mais na sua conta.', 404)
-      return new Response(r.body, { status: r.part ? 206 : 200, headers: { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', ...(r.length && { 'content-length': r.length }), ...(r.part && { 'content-range': r.part }) } })
+      return new Response(r.body, { status: r.part ? 206 : 200, headers: { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'private, max-age=2592000, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', ...(r.length && { 'content-length': r.length }), ...(r.part && { 'content-range': r.part }) } })
     },
 
     // ---- fontes públicas
     'GET buscar': async ({ request, query, ip }) => {
       limit(`buscar ${ip}`, 400, 6e5)
-      const a = await who(request), kind = query.get('como') === 'imagem' ? 'imagem' : 'texto', on = a?.estado === ACTIVE
-      const r = await fetchPublic(query.get('u'), kind, on, ask).catch(() => ({ status: 502 }))
+      const kind = query.get('como') === 'imagem' ? 'imagem' : 'texto', read = (member) => fetchPublic(query.get('u'), kind, member, ask).catch(() => ({ status: 502 }))
+      // O que qualquer visitante pode ler é igual para todos e fica guardado na rede da Vercel; o resto, só no navegador de quem pediu.
+      let r = await read(false), on = false
+      const open = !!r
+      if (!r && (on = (await who(request))?.estado === ACTIVE)) r = await read(true)
       if (!r) throw new Refusal(on ? 'Esse endereço não pode ser lido.' : 'Para usar outras fontes, entre na sua conta.', 403)
       if (r.status !== 200) return new Response('', { status: r.status === 404 ? 404 : 502, headers: { 'cache-control': 'no-store' } })
-      const tag = `"${createHash('sha1').update(r.body).digest('hex')}"`
-      // O que visitantes podem ler é igual para todos e fica guardado na rede da Vercel por um tempo.
-      return new Response(r.body, { headers: { 'content-type': r.type, etag: tag, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': on ? 'private, max-age=600' : 'public, max-age=300, s-maxage=900, stale-while-revalidate=3600', vary: 'cookie' } })
+      const small = kind === 'imagem' && (await smaller(r.body).catch(() => null)), pic = small && small.length < r.body.length ? small : null, body = pic ?? r.body
+      const tag = `"${createHash('sha1').update(body).digest('hex')}"`
+      const keep = kind === 'imagem' ? 'max-age=604800' + (open ? ', s-maxage=2592000' : '') : open ? 'max-age=300, s-maxage=900, stale-while-revalidate=3600' : 'max-age=600'
+      return new Response(body, { headers: { 'content-type': pic ? 'image/webp' : r.type, etag: tag, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cache-control': `${open ? 'public' : 'private'}, ${keep}` } })
     },
 
     // ---- gestão de usuários

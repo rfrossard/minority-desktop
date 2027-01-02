@@ -1,5 +1,5 @@
 // O mesmo app, montado para o navegador: a parte do Electron que lê fontes e pastas roda dentro da página.
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import { WEB_TEXTS } from './scripts/textos-web.mjs'
@@ -12,8 +12,11 @@ const CSP = [
   "connect-src 'self' https://vercel.com https://*.vercel-storage.com https://i.ytimg.com", "worker-src 'self'", 'frame-src https://www.youtube-nocookie.com https://www.instagram.com', "object-src 'none'", "base-uri 'none'", "form-action 'self'",
 ].join('; ')
 
+// O que a entrada baixa antes, com o tamanho de cada um para a barra do andamento.
+const HEAVY = ['wasm/vision_wasm_module_internal.js', 'wasm/vision_wasm_module_internal.wasm', 'models/hand_landmarker.task', 'models/face_landmarker.task', ...['carro', 'robo', 'mao', 'cerebro', 'terra'].map((n) => `objetos/${n}.bin`)].map((f) => [f, statSync(at(`./public/${f}`)).size])
+
 export default defineConfig({
-  define: { __WEB__: 'true', 'process.pid': '1' },
+  define: { __HEAVY__: JSON.stringify(HEAVY), __WEB__: 'true', 'process.pid': '1' },
   resolve: { alias: { 'node:fs': at('./src/web/fs.js'), 'node:path': at('./src/web/path.js'), 'node:stream': none, 'node:os': none, 'node:crypto': none, 'node:child_process': none } },
   plugins: [{
     name: 'site', enforce: 'pre',
